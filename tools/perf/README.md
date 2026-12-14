@@ -6,7 +6,9 @@ into the repo by plan task T0.5. Use them to measure what M1 changes (bot time b
 `worker_threads` bot pool, realtime pauses) and to check that they hold.
 
 `npm test` does not run them: a real measurement takes minutes. `tests/family/perf-tools.test.js`
-only checks that the scripts parse and that `run.js` and `storm.js` load their modules.
+only checks, in about 1 s, that the scripts parse, that `run.js`, `storm.js` and `worker-demo.js`
+load their modules (`--help`), and that `botbench.js` plays two easy moves of each of its default
+games.
 
 Run everything from the repo root. No fixed ports and no scratch paths:
 

@@ -104,7 +104,7 @@ do not depend on how it is built. With a bot playing the departed seat, each fil
 | `verify-games/ww.js` part 2 | WW-2: with the seer dead, `night_wolf` ends as soon as the wolves vote | not ported | The review rated this "partially": a living seer who has already checked ends the phase just as fast. No plan task. |
 | `verify-games/ww.js` part 3 | WW-3: werewolf bots read the seer's private checks from the raw state | not ported | Low impact, and no plan task. Where to fix it (pass `playerView` to bots in `server.js`, or in the bot) decides what a test should check, so it is better written together with the fix. |
 | `verify-architecture/m2-stuck.js` | A-M2: one ⇅ (`swap_seat`) hangs uno, davinci, monopoly and reversi at the bot's first turn | fixed in T0.7 | `tests/swap-seat-bots.test.js`. It covers those 4 games over the protocol, plus a bot↔bot swap and seats re-packed by `start_game`. The other 6 games in the m2 sweep did not hang (the stale bot still made legal moves), so porting them adds no regression signal. Not duplicated. |
-| `perf/{run,lib,storm,instrument,botbench,worker-demo}.js` | review-performance.md | tools | `tools/perf/` (see its README). `perf-tools.test.js` only syntax-checks them and loads the two CLIs. |
+| `perf/{run,lib,storm,instrument,botbench,worker-demo}.js` | review-performance.md | tools | `tools/perf/` (see its README). `perf-tools.test.js` (about 1 s) syntax-checks them, loads `run.js`, `storm.js` and `worker-demo.js` with `--help`, and has `botbench.js` play two easy moves of each default game. |
 
 ### Why each todo fails today
 

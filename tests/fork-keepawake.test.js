@@ -326,6 +326,17 @@ test('keepawake: runs unless both the Wake Lock API and a secure context are pre
   }
 });
 
+test('keepawake: loading the script twice still starts a single video', async () => {
+  // e.g. a duplicated hook line, or boot.js listing the feature twice.
+  const b = fakeBrowser({ secure: false, wakeLock: false });
+  b.run(KEEPAWAKE);
+  b.run(KEEPAWAKE);
+  b.gesture('pointerdown');
+  await flush();
+  assert.strictEqual(b.videos().length, 1, 'one video, not one per copy of the script');
+  assert.strictEqual(b.document.body.children.length, 1);
+});
+
 test('keepawake: does nothing when the real Wake Lock API is usable (secure context)', async () => {
   const b = fakeBrowser({ secure: true, wakeLock: true });
   b.run(KEEPAWAKE);

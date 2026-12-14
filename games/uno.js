@@ -54,7 +54,7 @@ exports.createState = () => ({
   direction: 1,
   winner: null,
   drawStack: 0,
-  unoCalled: [],     // per-player: has called UNO when at 1 card
+  unoCalled: [],     // per-player: has called UNO (holding 1 card, or this turn before playing down to 1)
   pendingChallenge: null,  // { by, target, handSnapshot, priorColor, chosenColor } | null
   lastSwap: null,
 });
@@ -76,7 +76,7 @@ function initGame(state, playerCount) {
   state.direction = 1;
   state.winner = null;
   state.drawStack = 0;
-  state.unoCalled = Array(playerCount).fill(true); // start true (no need at game start)
+  state.unoCalled = Array(playerCount).fill(false); // nobody has called UNO yet
   state.pendingChallenge = null;
   state.lastChallenge = null;
   state.lastSwap = null;
@@ -138,7 +138,8 @@ exports.handleMove = (data, state, playerIndex) => {
   if (playerIndex !== state.currentPlayer) return 'g_not_your_turn';
 
   // ---- UNO call ----
-  if (uno) {
+  // On its own it does not end the turn; { cardId, uno: true } calls it with the play below.
+  if (uno && !cardId) {
     state.unoCalled[playerIndex] = true;
     return null;
   }
@@ -148,6 +149,7 @@ exports.handleMove = (data, state, playerIndex) => {
     if (state.drawStack > 0) {
       // Must draw accumulated penalty
       state.lastSwap = null;
+      state.unoCalled[playerIndex] = false;
       const count = state.drawStack;
       state.drawStack = 0;
       drawCards(hand, count, state);
@@ -158,6 +160,7 @@ exports.handleMove = (data, state, playerIndex) => {
     const hasPlayable = hand.some(c => canPlay(c, state));
     if (hasPlayable) return 'uno_have_playable_card';
     state.lastSwap = null;
+    state.unoCalled[playerIndex] = false;
     drawCards(hand, 1, state);
     state.currentPlayer = nextPlayer(state);
     return null;
@@ -183,15 +186,6 @@ exports.handleMove = (data, state, playerIndex) => {
 
   state.lastSwap = null;
 
-  // UNO penalty: playing last card without calling UNO → instant loss
-  if (hand.length === 1 && !state.unoCalled[playerIndex]) {
-    hand.splice(cardIdx, 1);
-    state.discard.unshift(card);
-    state.winner = nextPlayer(state); // opponent wins
-    state.phase = 'over';
-    return null;
-  }
-
   // Snapshot the hand BEFORE removing the card, so a later +4 challenge can
   // check whether the player actually held a matching-color card.
   var challengeSnapshot = (card.value === '+4') ? hand.map(function(c) { return { id: c.id, color: c.color, value: c.value }; }) : null;
@@ -199,15 +193,11 @@ exports.handleMove = (data, state, playerIndex) => {
 
   hand.splice(cardIdx, 1);
 
-  // If player now has 1 card, reset UNO call (must call before next play)
-  if (hand.length === 1) {
-    state.unoCalled[playerIndex] = false;
-  }
-
-  // If player played last card with UNO, no need to reset
-  if (hand.length === 0) {
-    state.unoCalled[playerIndex] = true;
-  }
+  // Playing down to one card needs an UNO call, with this move or earlier this turn.
+  // Forgetting costs 2 penalty cards (drawn below); nobody else wins because of it.
+  const forgotUno = hand.length === 1 && !uno && !state.unoCalled[playerIndex];
+  // A call only stands while holding one card.
+  state.unoCalled[playerIndex] = hand.length <= 1 && !forgotUno;
   state.discard.unshift(card);
 
   // Apply card effect
@@ -247,8 +237,9 @@ exports.handleMove = (data, state, playerIndex) => {
     const tmp = state.hands[playerIndex];
     state.hands[playerIndex] = state.hands[swapWith];
     state.hands[swapWith] = tmp;
-    state.unoCalled[playerIndex] = true;
-    state.unoCalled[swapWith] = true;
+    // A swapped hand carries no UNO call; a single card needs none.
+    state.unoCalled[playerIndex] = state.hands[playerIndex].length === 1;
+    state.unoCalled[swapWith] = state.hands[swapWith].length === 1;
     state.lastSwap = { type: 'seven', by: playerIndex, with: swapWith };
   } else if (sevenZero && card.value === '0') {
     const n = state.hands.length;
@@ -258,9 +249,11 @@ exports.handleMove = (data, state, playerIndex) => {
     }
     state.hands = rotated;
     for (let i = 0; i < n; i++) {
-      state.unoCalled[i] = true;
+      state.unoCalled[i] = state.hands[i].length === 1;
     }
     state.lastSwap = { type: 'zero', by: playerIndex };
+  } else if (forgotUno) {
+    drawCards(hand, 2, state);
   }
 
   if (card.value === '+4') {

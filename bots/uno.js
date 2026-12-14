@@ -36,6 +36,9 @@ function buildCardMove(card, state, playerIndex, chosenColor) {
   if (isSevenZeroOn(state) && card.value === '7' && (state.hands || []).length > 1) {
     move.swapWith = bestSwapTarget(state, playerIndex);
   }
+  // Call UNO together with the play that leaves one card.
+  const hand = (state.hands && state.hands[playerIndex]) || [];
+  if (hand.length === 2) move.uno = true;
   return move;
 }
 
@@ -122,12 +125,12 @@ exports.createBot = (playerIndex) => {
             // keep the +4 while a +2 can answer the penalty
             const spare = stackable.some((c) => c.color !== 'wild') ? 70 : 0;
             cands.push({
-              move: { cardId: card.id, chosenColor: color },
+              move: buildCardMove(card, state, playerIndex, color),
               score: 20 + cVal * 18 - spare,
             });
           } else {
             cands.push({
-              move: { cardId: card.id },
+              move: buildCardMove(card, state, playerIndex),
               score: 40 + (remaining[card.color] || 0) * 18,
             });
           }
@@ -164,7 +167,7 @@ exports.createBot = (playerIndex) => {
           // a wild is not spent while an ordinary card works (unless the next player has one card left)
           const spare = nextHandSize > 1 && playable.some((c) => c.color !== 'wild') ? 120 : 0;
           cands.push({
-            move: { cardId: card.id, chosenColor: color },
+            move: buildCardMove(card, state, playerIndex, color),
             score: score + cVal * 18 - spare,
           });
         } else {

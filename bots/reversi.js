@@ -10,7 +10,8 @@ exports.name = 'reversi';
 const DIRS = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
 
 function getSize(state) {
-  var bs = (state._options && state._options.boardSize) || 8;
+  var bs = Number(state._options && state._options.boardSize);
+  if (bs !== 10 && bs !== 12) bs = 8; // the sizes games/reversi.js plays; a huge value would exhaust memory in generateWeights()
   return { ROWS: bs, COLS: bs };
 }
 

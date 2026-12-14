@@ -74,7 +74,7 @@ Te pliki nie istnieją w upstream. Pliki w `fork/` i `public/fork/` mają dodatk
 | `public/fork/keepawake.js`, `keepawake.mp4`, `keepawake.webm` | Ekran tabletu nie gaśnie w pokoju gry przez `http` |
 | `scripts/macos/*` | Gospodarz na Macu: `GameNest.command`, `install-launchd.sh`, `status.sh`, `uninstall-launchd.sh`, `common.sh` |
 | `tests/fork-keepawake.test.js`, `tests/fork-syntax.test.js`, `tests/macos-scripts.test.js` | Testy plików forka |
-| `tests/family/`, `tools/perf/` | Testy regresji z harnessów przeglądu (konwencja `todo`) i narzędzia wydajności. Zadanie T0.5, gałąź `t0/harness`; jeszcze nie scalone. |
+| `tests/family/`, `tools/perf/` | Testy regresji z harnessów przeglądu (konwencja `todo`, opis w `tests/family/README.md`) i narzędzia wydajności (`tools/perf/README.md`). Zadanie T0.5. |
 | `FORK.md`, `AGENTS.md`, `CLAUDE.md`, `docs/pl/` | Dokumentacja forka |
 
 ### Pliki upstream zmienione tylko dla forka
@@ -87,7 +87,7 @@ Oprócz poprawek przeznaczonych do upstream fork zmienia w plikach upstream tylk
 | `server.js` | Hak `fork/index.js` (linia 11) |
 | `public/game.html` | `<script src="/fork/boot.js" defer>` |
 | `.gitignore` | Odblokowane `AGENTS.md` i `CLAUDE.md`; dodane `/content/` i `/data/` |
-| `scripts/run-tests.js` | `npm test` uruchamia też `tests/family/*.test.js` (T0.5, gałąź `t0/harness`; jeszcze nie scalone) |
+| `scripts/run-tests.js` | `npm test` uruchamia też `tests/family/*.test.js`, jeśli ten folder istnieje (T0.5) |
 
 Pozostałe zmiany w plikach upstream to poprawki przeznaczone do PR-ów (patrz „Kolejność PR-ów
 do upstream”).
@@ -251,7 +251,7 @@ znaczy: testy automatyczne przechodzą, brakuje próby na prawdziwym iPadzie lub
 | T0.2 | Lockfile | Zrobione | `7c40e34`: 95 adresów npmmirror → npmjs, `.npmrc`, `.nvmrc` (22), strażnik w CI. `npm ci` działa na npm 12. Job na Node 18 był już w CI upstream; lokalnie nie ma Node 18, więc sprawdzi go dopiero CI forka. |
 | T0.3 | Wytyczne dla agentów | Zrobione | `AGENTS.md`, `CLAUDE.md` (`@AGENTS.md`), odblokowane w `.gitignore`. `.claude/settings.json` celowo nie powstał: dopiero po przejrzeniu przez właściciela. |
 | T0.4 | Prywatność treści | Zrobione | `content/` i `data/` w `.gitignore`; sekcja wyżej. |
-| T0.5 | Harnessy w `tests/family/` | W toku na gałęzi `t0/harness` (jeszcze nie scalone) | `tests/family/` z testami regresji; otwarte błędy jako podtesty `todo` (nie psują `npm test`, opis w `tests/family/README.md`). `scripts/run-tests.js` uruchamia też `tests/family/*.test.js`. Narzędzia wydajności w `tools/perf/`. Po scaleniu zaktualizować ten wiersz i sekcję „Commands” w `AGENTS.md`. |
+| T0.5 | Harnessy w `tests/family/` | Zrobione | `tests/family/` z testami regresji. 17 otwartych błędów to podtesty `todo` (M1.1, M1.5, M1.6, M1.11): nie psują `npm test`; opis i mapowanie harness → test w `tests/family/README.md`. Zielony `npm test` oznacza `ℹ fail 0`; długi blok „✖ failing tests” na końcu wyniku to właśnie te podtesty `todo`, a nie błędy. `scripts/run-tests.js` uruchamia też `tests/family/*.test.js`. Narzędzia wydajności w `tools/perf/` (poza `npm test`; wyniki bazowe z przeglądu w `tools/perf/README.md`). |
 | T0.6 | Szew testowy | Zrobione | `3f0747d`. Zamiast `require.main === module` jest `GAMENEST_NO_AUTOSTART=1`, bo `desktop-entry.js` i Android polegają na tym, że `require('./server')` startuje serwer. `PORT=0` działa; `npm test` przechodzi przy zajętym porcie 3000. |
 | T0.7 | Boty przy `swap_seat` i `start_game` | Zrobione; do sprawdzenia na urządzeniu | Najpierw czerwony test (`7616bfb`), potem `3abecf8`. Test e2e: bot po ⇅ rusza po ~1 s w UNO i Reversi. Nazwa bota idzie za botem: po ⇅ „Bot 2” może siedzieć na pierwszym miejscu. |
 | T0.8 | UNO: zapomniane UNO | Zrobione | `1e20689`: kara 2 karty, gra toczy się dalej; `{cardId, uno:true}` to jeden ruch. Przycisk UNO widać już przy 2 kartach. Kara jest automatyczna (bez „złapania”). |

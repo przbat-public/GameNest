@@ -84,25 +84,29 @@ npm start                               # node server.js on port 3000 (3001..300
 PORT=0 node server.js                   # any free port; PORT=<n> is fixed and exits if taken
 GAMENEST_DEBUG=1 node server.js         # enables /api/debug (dumps raw state incl. hands)
 npm run check                           # node --check over server.js, games, bots, public/js, scripts, tests
-npm test                                # every top-level tests/*.test.js via node --test (~35 s)
+npm test                                # tests/*.test.js and tests/family/*.test.js via node --test (~35 s)
 node --test tests/uno-call.test.js      # one file
+node --test tests/family/*.test.js      # only the family regression tests (<1 s)
 node --test --test-name-pattern "swap" tests/swap-seat-bots.test.js
 ```
 
 - `npm run check` does **not** scan `fork/` or `public/fork/`; `tests/fork-syntax.test.js`
   and `tests/fork-keepawake.test.js` cover them.
-- `scripts/run-tests.js` decides which files `npm test` runs. On this branch that is the
-  top-level `tests/*.test.js` only. Six MCP tests are skipped unless `npm ci --prefix mcp` was
-  run while online.
-- `tests/family/` holds the review harnesses turned into regression tests (plan T0.5, branch
-  `t0/harness`, not merged at the time of writing). That branch also:
-  - makes `scripts/run-tests.js` run `tests/family/*.test.js` as part of `npm test`;
-  - marks tests for bugs that are still open as `todo` subtests, which fail without failing
-    `npm test`; remove the `todo` option in the commit that fixes the bug;
-  - adds `tools/perf/` (load and bot-cost measurements, not part of `npm test`).
-
-  Once it is merged, read `tests/family/README.md` before adding a test there. Run one folder
-  with `node --test tests/family/*.test.js` (a bare directory argument fails on Node 22+).
+- `scripts/run-tests.js` decides which files `npm test` runs: the top-level `tests/*.test.js`
+  and, when the folder exists, `tests/family/*.test.js` (no other subfolders). Six MCP tests
+  are skipped unless `npm ci --prefix mcp` was run while online.
+- `tests/family/` holds the review harnesses turned into regression tests (plan T0.5). Read
+  `tests/family/README.md` before adding a test there. Tests for bugs that are still open are
+  `todo` subtests: they fail without failing `npm test`. Remove the `todo` option in the commit
+  that fixes the bug. Use the glob `tests/family/*.test.js`; a bare directory argument fails on
+  Node 22+.
+- **Green means `ℹ fail 0` in the summary.** A green `npm test` still ends with a long
+  `✖ failing tests:` block (about 500 lines): those are the open-bug `todo` subtests, marked `⚠`
+  and ending in `# M1.x: ...`. That block is expected. A real failure is marked `✖`, raises
+  `ℹ fail` above 0 and makes `npm test` exit non-zero. To list only the open bugs:
+  `node --test --test-reporter=tap tests/family/*.test.js | grep '# TODO'`.
+- `tools/perf/` holds the load and bot-cost tools from the review (not part of `npm test`); see
+  `tools/perf/README.md`.
 - Protocol tests use the shared helper; each call starts its own `node server.js` with
   `PORT=0`, so tests run in parallel and pass while a real GameNest holds port 3000:
 
@@ -142,8 +146,8 @@ for upstream (`server.js`, `games/`, `bots/`, `lang/`, `startup-port.js`) must r
 - Only standalone tools that the server, `npm test` and `npm run check` never execute (e.g.
   `tools/`, the `scripts/sim-*.js` simulations) may use a newer API, behind a runtime version
   check with a clear message; a test that runs one must skip on older Node. They still need
-  Node 18 syntax: CI's Node 18 job syntax-checks them (`npm run check` covers `scripts/`; T0.5
-  adds a test for `tools/perf/`).
+  Node 18 syntax: CI's Node 18 job syntax-checks them (`npm run check` covers `scripts/`;
+  `tests/family/perf-tools.test.js` covers `tools/perf/`).
 - No Node 18 binary is installed on the development Mac; CI's Node 18 job is the check.
 
 Browser code is classic scripts (no bundler, no ES modules). Keep `public/fork/*.js` ES5-style

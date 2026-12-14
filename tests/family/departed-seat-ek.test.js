@@ -15,6 +15,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { startSeededServer, openTable, expireSeat, settle, drive, closeAll } = require('./helpers/live');
 
+// One seeded server per scene (see tests/family/README.md, "Determinism").
+const SEED_KITTEN = 41;
+const SEED_FUTURE = 42;
+
 // Everyone just draws, until `stop(player, view)` holds for the player whose turn it is.
 // A defused kitten goes to the bottom of the deck.
 async function drawUntil(players, stop, maxSteps = 60) {
@@ -42,7 +46,7 @@ function playOn(remaining, record) {
 }
 
 test('exploding kittens: the player who defused a kitten leaves before putting it back (live server)', async (t) => {
-  const srv = await startSeededServer(41);
+  const srv = await startSeededServer(SEED_KITTEN);
   let players = [];
   try {
     players = await openTable(srv, 'exploding-kittens', 3);
@@ -72,7 +76,7 @@ test('exploding kittens: the player who defused a kitten leaves before putting i
 });
 
 test('exploding kittens: a player leaves right after See the Future (live server)', async (t) => {
-  const srv = await startSeededServer(42);
+  const srv = await startSeededServer(SEED_FUTURE);
   let players = [];
   try {
     players = await openTable(srv, 'exploding-kittens', 3);

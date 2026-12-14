@@ -28,13 +28,25 @@ The whole folder takes about 0.5 s; each live test starts its own server on a fr
   really happened. It is a normal test and must pass. If an upstream change breaks the set-up,
   `npm test` goes red here and the bug check below it is not silently skipped.
 - The **subtests** state the correct behaviour and carry `{ todo: 'M1.x: <short reason>' }`, where
-  M1.x is the plan task that will fix the bug. A failing todo subtest prints `⚠ ... # TODO` and is
-  listed under "failing tests", but the run still passes.
-- When a fix lands, its todo subtests print `✔ ... # TODO`. **Remove the `todo` option in the PR
-  that fixes the bug**, so from then on the test guards against regressions.
+  M1.x is the plan task that will fix the bug. With the default spec reporter a failing todo
+  subtest prints `⚠ <name> # M1.x: <reason>` and is listed under "failing tests", but the run
+  still passes. The TAP reporter prints `not ok ... # TODO M1.x: <reason>` instead.
+- When a fix lands, its todo subtests print `✔ <name> # M1.x: <reason>` (TAP: `ok ... # TODO`).
+  **Remove the `todo` option in the PR that fixes the bug**, so from then on the test guards
+  against regressions.
 
-Every todo subtest below was checked to fail on `t0/harness` (base `95afa51`) for the reason in its
-label, with the same message on every run.
+Every todo subtest below was checked to fail at `95afa51` (the Week 0 code; this folder changes no
+server, game or bot code) for the reason in its label, with the same message on every run.
+
+## Reading the `npm test` output
+
+- **Green means `ℹ fail 0`** in the summary. `ℹ todo 17` counts the open bugs listed below.
+- After the summary, `✖ failing tests:` lists every failing todo subtest with its assertion and
+  stack trace, about 500 lines. That block is expected on a green run: each entry is marked `⚠`
+  and ends in `# M1.x: ...`.
+- A real failure is marked `✖`, raises `ℹ fail` above 0, and makes `npm test` exit non-zero.
+- To list only the open bugs:
+  `node --test --test-reporter=tap tests/family/*.test.js | grep '# TODO'`.
 
 The departed-seat tests (M1.1) were also run against a scratch copy of the server in which
 `expireSeat` hands the seat to `createBot(index)` (after cancelling an unfinished Rummikub
@@ -51,7 +63,8 @@ do not depend on how it is built. With a bot playing the departed seat, each fil
 - **In-process tests** wrap their random parts in `withSeed(seed, fn)` from the same file, or build
   the state by hand.
 - If a game's shuffle changes upstream and a scene can no longer be built, the parent test fails.
-  Try another `SEED` constant at the top of the file.
+  Try another seed: the constant at the top of the live test file (`SEED`, or `SEED_KITTEN` and
+  `SEED_FUTURE` in `departed-seat-ek.test.js`).
 
 ## Helpers
 
@@ -71,7 +84,7 @@ do not depend on how it is built. With a bot playing the departed seat, each fil
 
 ## Mapping: review harness → test
 
-| Harness (review-artifacts/.../harnessy/) | Finding | Status on `t0/harness` | Test |
+| Harness (review-artifacts/.../harnessy/) | Finding | Status at `95afa51` | Test |
 |---|---|---|---|
 | `verify-games/harness.js` | WS client, room set-up, seat expiry | tool | `helpers/live.js` |
 | `verify-games/rk-live.js` | G-3a-1: a Rummikub seat leaves mid-`manipulate`; the next player inherits the phase, sees the leaver's rack in `savedHand`/`workspace`, and `cancel` gives them that rack (106 tiles → 103) | open, M1.1 | `departed-seat-rummikub.test.js`: 3 todo |
@@ -95,7 +108,7 @@ do not depend on how it is built. With a bot playing the departed seat, each fil
 
 ### Why each todo fails today
 
-| Test | Failure on `t0/harness` |
+| Test | Failure at `95afa51` |
 |---|---|
 | rummikub: nobody inherits the leaver's half-done rearrangement | `seats offered a manipulate phase they never started: 1` |
 | rummikub: the leaver's rack never shows up in another player's view | `seat 1 sees 11 of the leaver's tiles in savedHand` |

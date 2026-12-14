@@ -38,6 +38,13 @@ The whole folder takes under 1 s of wall time; each live test starts its own ser
 Every todo subtest below was checked to fail at `95afa51` (the Week 0 code; this folder changes no
 server, game or bot code) for the reason in its label, with the same message on every run.
 
+The departed-seat tests (M1.1) were also run against a scratch copy of the server in which
+`expireSeat` hands the seat to `createBot(index)` (after cancelling an unfinished Rummikub
+rearrangement). All 7 M1.1 subtests passed there, so the assertions can be met by a real fix and
+do not depend on how it is built. With a bot playing the departed seat, each file then takes
+1-6 s, because server bots wait 0.8-2 s per move. In the same way, the go9 subtests passed once
+`bots/go9.js` compared area scores instead of stone counts.
+
 ## Reading the `npm test` output
 
 - **Green means `ℹ fail 0`** in the summary. `ℹ todo 17` counts the open bugs listed below.
@@ -47,12 +54,6 @@ server, game or bot code) for the reason in its label, with the same message on 
 - A real failure is marked `✖`, raises `ℹ fail` above 0, and makes `npm test` exit non-zero.
 - To list only the open bugs:
   `node --test --test-reporter=tap tests/family/*.test.js | grep '# TODO'`.
-
-The departed-seat tests (M1.1) were also run against a scratch copy of the server in which
-`expireSeat` hands the seat to `createBot(index)` (after cancelling an unfinished Rummikub
-rearrangement). All 7 M1.1 subtests passed there, so the assertions can be met by a real fix and
-do not depend on how it is built. With a bot playing the departed seat, each file then takes
-1-6 s, because server bots wait 0.8-2 s per move.
 
 ## Determinism
 

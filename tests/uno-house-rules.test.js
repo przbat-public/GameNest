@@ -85,7 +85,7 @@ test('unoSevenZero: playing 7 swaps hands with chosen player and rejects missing
   assert.deepEqual(s.hands[1], h0Rest);
   assert.deepEqual(s.hands[2], h2);
   assert.equal(s.unoCalled[0], true, 'player receiving 1 card via swap gets unoCalled = true');
-  assert.equal(s.unoCalled[1], true);
+  assert.equal(s.unoCalled[1], false, 'a 2-card hand received via swap carries no UNO call');
   assert.deepEqual(s.lastSwap, { type: 'seven', by: 0, with: 1 });
 
   // Next move clears lastSwap

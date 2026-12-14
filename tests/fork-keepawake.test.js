@@ -284,6 +284,48 @@ test('keepawake: a rejected play() is retried on the next gesture and when the p
   assert.deepStrictEqual(b.consoleCalls, [], 'never shows errors');
 });
 
+test('keepawake: a system pause while the page stays visible is resumed by the next gesture', async () => {
+  // An iOS audio interruption, a Control Center / Now Playing pause or an
+  // Android audio-focus loss pauses the video with no visibilitychange after
+  // it, so only the next tap can restart it.
+  const b = fakeBrowser({ secure: false, wakeLock: false });
+  b.run(KEEPAWAKE);
+  b.gesture('pointerdown');
+  await flush();
+  const v = b.videos()[0];
+  assert.ok(v && v.paused === false, 'playing after the first gesture');
+
+  v.paused = true;
+  v.fire('pause');
+  await flush();
+  const pausedCalls = v.playCalls;
+  b.gesture('touchend');
+  await flush();
+  assert.ok(v.playCalls > pausedCalls, 'play() again on the next gesture');
+  assert.strictEqual(v.paused, false);
+  assert.strictEqual(b.videos().length, 1, 'the same element is reused');
+
+  const resumed = v.playCalls;
+  b.gesture('click');
+  await flush();
+  assert.strictEqual(v.playCalls, resumed, 'gesture listeners are removed again once it plays');
+  assert.deepStrictEqual(b.consoleCalls, []);
+});
+
+test('keepawake: runs unless both the Wake Lock API and a secure context are present', async () => {
+  // The real lock needs both: https on iOS before 16.4 has no navigator.wakeLock,
+  // and the API is unusable outside a secure context even if the object exists.
+  for (const ctx of [{ secure: true, wakeLock: false }, { secure: false, wakeLock: true }]) {
+    const b = fakeBrowser(ctx);
+    b.run(KEEPAWAKE);
+    b.gesture('pointerdown');
+    await flush();
+    const label = 'secure=' + ctx.secure + ' wakeLock=' + ctx.wakeLock;
+    assert.strictEqual(b.videos().length, 1, label + ': the fallback starts a video');
+    assert.ok(b.videos()[0].playCalls >= 1, label + ': play() was called');
+  }
+});
+
 test('keepawake: does nothing when the real Wake Lock API is usable (secure context)', async () => {
   const b = fakeBrowser({ secure: true, wakeLock: true });
   b.run(KEEPAWAKE);

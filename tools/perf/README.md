@@ -77,7 +77,9 @@ It measures:
 
 - How many clients resumed, and how many got their own seat back.
 - Resume latency.
-- Whether the UNO and snake games went on afterwards.
+- Whether the UNO and snake games went on afterwards: `unoMovesAfterStorm` counts UNO moves since
+  the drop, `snakeTicksSeenAfterStorm` counts snake ticks received after every client was back.
+  A snake room whose snakes died during the blip restarts 2 s after its host sees the result.
 - The probe and server samples around the storm.
 
 The flags are `--spec` (uno/snake only), `--drop`, `--reconnect-delay`, `--stagger`, `--mode`,
@@ -171,7 +173,7 @@ reversi bots play.
 | E: storm, 10 and 40 clients | 10/10 and 40/40 resumed to the same seat; p50 4.3-12.6 ms; all within 18 ms; CPU ≤ 3%. The 1.5 s blip ended 3 of 5 snake rooms. |
 | Startup / idle | 152 ms to the first HTTP 200; RSS 82 MB |
 
-## Smoke runs on `t0/harness` (2026-12-14, same Mac)
+## Smoke runs (2026-12-14, same Mac)
 
 These used tiny parameters, so they only show that the tools work. Do not compare them with the
 baseline.
@@ -182,5 +184,5 @@ baseline.
 | `CAP_MS=1500 MAX_GAMES=1 MAX_PLIES=20 botbench.js go9,gomoku,chinesechess,reversi normal` | go9 max 13 ms; gomoku 0.6 ms; chinesechess 159 ms; reversi 315 ms |
 | `worker-demo.js 2` | main: bot 562/836 ms, tick max 894.5 ms (2 > 200 ms); worker: 550/820 ms, tick max 121.6 ms (0) |
 | `run.js --spec uno:2x1,snake:2x1,chess:1x1 --duration 6 --think-bot 300,600 --lobby 1` | set-up 327 ms; probe p99 357 ms; snake tick p50 120.5 / max 454 ms; slow chess-bot moves max 405 ms; server CPU mean 22%; 5 server samples; 7.8 s |
-| `storm.js --spec uno:2x1,snake:2x1 --warmup 2 --after 2 --reconnect-delay 500` | 4/4 resumed to the same seat; p50 6.6 ms; all within 8.4 ms; probe max 1.2 ms; 6.2 s |
+| `storm.js --spec uno:2x1,snake:2x1 --warmup 2 --after 2 --reconnect-delay 500` | 4/4 resumed to the same seat; p50 6.8 ms; all within 9.5 ms; 32 snake ticks and 2 UNO moves after the storm; probe max 4.4 ms; 6.2 s |
 | `run.js --port <p> --pid <pid> --metrics <file>` against a server started by hand | server samples and `ps` CPU present; slow bot move 484 ms |

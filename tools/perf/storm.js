@@ -18,7 +18,8 @@ client got its seat back, whether the games went on, and server load around the 
   --stagger MS             spread the reconnects randomly over this window       [STAGGER] (0)
   --mode terminate|close   drop like a dead link (terminate) or a clean close    [MODE] (terminate)
   --warmup SEC             play before the storm                                 [WARMUP] (15)
-  --after SEC              keep watching after the storm                         [AFTER] (20)
+  --after SEC              keep watching after the storm; snakeTicksSeenAfterStorm and
+                           unoMovesAfterStorm show whether the games went on     [AFTER] (20)
   --out FILE               result JSON                                           [OUT] (<tmp>/gamenest-perf/storm-<time>.json)
   --port N                 use a server already running on this port              [PORT_UNDER_TEST]
   --metrics FILE           server samples (instrument.js output)                  [METRICS]
@@ -99,9 +100,11 @@ const RECONNECT_DELAY = opt['reconnect-delay'];
     } catch (e) { return { ok: false, err: e.message, ms: performance.now() - a }; }
   }));
   const allDoneMs = performance.now() - tRe;
+  const tResumed = Date.now();
   await L.sleep(opt.after * 1000);
-  // continuity: did the games keep going after the storm?
-  const snakeTicksAfter = st.snake.tickTimeline.filter(x => x[0] > tDrop + RECONNECT_DELAY + 3000).length;
+  // continuity: did the games keep going after the storm? Counts from the moment every client is
+  // back, so any --after works. A snake room that ended during the blip restarts 2 s later.
+  const snakeTicksAfter = st.snake.tickTimeline.filter(x => x[0] > tResumed).length;
   const unoMovesAfter = st.uno.movesSent - unoMovesBefore;
   probe.stop();
   await L.sleep(1200); // let instrument.js write the last full second

@@ -84,3 +84,22 @@ test('uno: two bots swapped with each other play their new seats', async () => {
     await srv.stop();
   }
 });
+
+test('uno: a bot moved by start_game closing a seat gap plays its new seat', async () => {
+  const srv = await startServer();
+  let host;
+  try {
+    host = await openRoom(srv, 'uno', 2);
+    // Host, Bot 2, Bot 3 -> Bot 2, Host, Bot 3 -> Bot 2, Bot 3, Host -> (empty), Bot 3, Host;
+    // start_game then moves Bot 3 to seat 0 and the host to seat 1.
+    await swapSeats(host, 0, 1);
+    await swapSeats(host, 1, 2);
+    host.send('remove_bot', { botIndex: 0 });
+    const players = (await host.waitFor('room_update')).players;
+    assert.deepEqual(players.map(p => [p.index, p.isBot]), [[1, true], [2, false]]);
+    await playBotsUntilHostTurn(srv, host, 'uno');
+  } finally {
+    if (host) await host.close();
+    await srv.stop();
+  }
+});

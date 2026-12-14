@@ -37,7 +37,13 @@ logStep('[android-node] server.js require: os/path/fs/crypto');
 logStep('[android-node] server.js require: startup-port');
 const { getNextPort, isRecoverablePortError } = require('./startup-port');
 
-const PORT = parseInt(process.env.PORT) || 3000;
+// PORT=0 asks the OS for a free port (used by tests); unset/invalid falls back to 3000.
+function parsePort(value, fallback) {
+  if (value === undefined || value === '') return fallback;
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 0 && n <= 65535 ? n : fallback;
+}
+const PORT = parsePort(process.env.PORT, 3000);
 const MAX_PORT_RETRIES = 5;
 // Reconnect grace: 2 minutes mid-game, 5 minutes in the waiting room / after the game.
 function disconnectGraceMs(room) {
@@ -1972,7 +1978,13 @@ function startServer(port, attempt = 0) {
   // on a different port — the platform only routes traffic to the assigned $PORT.
   const isEnvPort = 'PORT' in process.env;
   const onListening = () => {
-    activePort = port;
+    // server.address().port resolves PORT=0 to the port the OS actually assigned.
+    activePort = (server.address() && server.address().port) || port;
+    port = activePort;
+    // When spawned with an IPC channel (tests/helpers/server.js), report the real port.
+    if (typeof process.send === 'function') {
+      try { process.send({ type: 'gamenest:listening', port: activePort }); } catch (err) {}
+    }
     const lanIPs = getShareableLanIPs();
 
     console.log('');
@@ -2013,6 +2025,12 @@ function startServer(port, attempt = 0) {
   server.listen(port, '0.0.0.0');
 }
 
-startServer(PORT);
+// Test seam: GAMENEST_NO_AUTOSTART=1 lets a test require() this module and call
+// startServer itself. desktop-entry.js and android/main.js rely on require() starting it.
+if (process.env.GAMENEST_NO_AUTOSTART !== '1') startServer(PORT);
+// Test servers spawned by tests/helpers/server.js exit when the test process goes away.
+if (process.env.GAMENEST_EXIT_ON_DISCONNECT === '1' && typeof process.send === 'function') {
+  process.on('disconnect', () => process.exit(0));
+}
 
-module.exports = { server, getActivePort: () => activePort };
+module.exports = { server, startServer, getActivePort: () => activePort };

@@ -1,10 +1,11 @@
 // 回归:昵称/头像净化(XSS)、扫雷视图不泄露他人布局、数独非致命错误即时广播。
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { spawn } = require('node:child_process');
 const WebSocket = require('ws');
 
-const PORT = 3190;
+const { startServer: startTestServer } = require('./helpers/server');
+
+let PORT = 0; // assigned per server by tests/helpers/server.js (PORT=0, free port)
 const delay = ms => new Promise(r => setTimeout(r, ms));
 
 function client() {
@@ -21,20 +22,9 @@ function client() {
 }
 
 async function startServer() {
-  const srv = spawn(process.execPath, ['server.js'], {
-    env: { ...process.env, PORT: String(PORT) },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  let err = '';
-  srv.stderr.on('data', d => { err += d; });
-  await new Promise((res, rej) => {
-    const t = setInterval(() => {
-      const w = new WebSocket(`ws://127.0.0.1:${PORT}`);
-      w.on('open', () => { w.close(); clearInterval(t); res(); });
-      w.on('error', () => {});
-    }, 150);
-    setTimeout(() => rej(new Error('server not listening: ' + err.slice(-200))), 8000);
-  });
+  const testServer = await startTestServer();
+  PORT = testServer.port;
+  const srv = testServer.child;
   return srv;
 }
 

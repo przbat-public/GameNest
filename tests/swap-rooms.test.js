@@ -3,11 +3,12 @@
 // remove_bot 删除后曾把剩余 bot 重排到 0..n-1,与真人座位撞索引。此处用真实服务器做协议级验证。
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { spawn } = require('node:child_process');
 const WebSocket = require('ws');
 
 // 独立端口,避免与其他测试冲突;测试自身不绑定其他端口
-const PORT = 3187;
+const { startServer: startTestServer } = require('./helpers/server');
+
+let PORT = 0; // assigned per server by tests/helpers/server.js (PORT=0, free port)
 
 function assertConsistent(players, tag) {
   const humans = players.filter(p => !p.isBot).map(p => p.index);
@@ -20,23 +21,12 @@ function assertConsistent(players, tag) {
 }
 
 test('swap_seat / remove_bot keeps seats consistent', async () => {
-  const srv = spawn(process.execPath, ['server.js'], {
-    env: { ...process.env, PORT: String(PORT) },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  let err = '';
-  srv.stderr.on('data', d => { err += d; });
+  const testServer = await startTestServer();
+  PORT = testServer.port;
+  const srv = testServer.child;
   const delay = ms => new Promise(r => setTimeout(r, ms));
 
   try {
-    await new Promise((res, rej) => {
-      const t = setInterval(() => {
-        const w = new WebSocket(`ws://127.0.0.1:${PORT}`);
-        w.on('open', () => { w.close(); clearInterval(t); res(); });
-        w.on('error', () => {});
-      }, 150);
-      setTimeout(() => rej(new Error('server not listening: ' + err.slice(-200))), 8000);
-    });
 
     let players = null;
     const ws = new WebSocket(`ws://127.0.0.1:${PORT}`);

@@ -20,6 +20,8 @@
 //   (keepawake.webm: the same with -c:v libvpx -c:a libopus at 48 kHz)
 (function () {
   'use strict';
+  if (window.__forkKeepAwake) return; // already running in this page
+  window.__forkKeepAwake = true;
   if (window.navigator.wakeLock && window.isSecureContext) return; // room-client.js uses the real API
 
   var GESTURES = ['pointerdown', 'touchend', 'click'];

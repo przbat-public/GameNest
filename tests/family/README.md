@@ -20,7 +20,7 @@ node --test --test-reporter=tap tests/family/*.test.js | grep '# TODO'   # open 
 `node --test tests/family/` does not work: on Node 22 and later a bare directory argument fails
 with "Cannot find module". Use the glob.
 
-The whole folder takes about 0.5 s; each live test starts its own server on a free port.
+The whole folder takes under 1 s of wall time; each live test starts its own server on a free port.
 
 ## The `todo` convention
 

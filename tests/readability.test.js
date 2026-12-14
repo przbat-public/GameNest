@@ -3,7 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
-// Text contrast checks (WCAG 2.x, 1.4.3 AA: at least 4.5:1 for normal-size text).
+// Text contrast checks. The web accessibility guidelines (WCAG 2.x, success criterion 1.4.3, level
+// AA) ask for a contrast of at least 4.5:1 between normal-size text and its background.
 const AA_NORMAL_TEXT = 4.5;
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
@@ -53,7 +54,7 @@ function luminance(rgb) {
   return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
 }
 
-// fg and bg are CSS colour strings or [r, g, b] arrays.
+// fg (text colour) and bg (background colour) are CSS colour strings or [r, g, b] arrays.
 function contrast(fg, bg) {
   const a = luminance(Array.isArray(fg) ? fg : parseHex(fg));
   const b = luminance(Array.isArray(bg) ? bg : parseHex(bg));
@@ -76,9 +77,9 @@ function cssProp(style, name) {
 }
 
 // Backgrounds that muted text is drawn on: the page (--bg), cards and panels (--surface),
-// highlighted panels (--accent-dim, e.g. Exploding Kittens "see the future", Da Vinci drawn tile),
+// highlighted panels (--accent-dim, for example Exploding Kittens "see the future", Da Vinci drawn tile),
 // plus every `background: var(--x)` or `var(--x, fallback)` that shares a style.css rule with
-// `color: var(--text-muted)` (e.g. .res-tag on --border, .room-id-badge on --bg).
+// `color: var(--text-muted)` (for example .res-tag on --border, .room-id-badge on --bg).
 // Returns the background expressions and the number of muted-text rules seen.
 function mutedTextBackgrounds() {
   const found = new Set(['var(--surface)', 'var(--bg)', 'var(--accent-dim)']);
@@ -95,10 +96,10 @@ function mutedTextBackgrounds() {
   return { backgrounds: Array.from(found), rules };
 }
 
-test('style.css: --text-muted reaches WCAG AA contrast on every background it is used on', () => {
+test('style.css: --text-muted reaches the minimum text contrast (4.5:1) on every background it is used on', () => {
   assert.ok(VARS['--text-muted'], '--text-muted is defined in :root');
   const scan = mutedTextBackgrounds();
-  // Guards the scan itself: style.css has many muted-text rules, so finding none means the regex broke.
+  // Guards the scan itself: style.css has many muted-text rules, so finding none means the regular expression broke.
   assert.ok(scan.rules > 0, 'found style.css rules with color: var(--text-muted)');
   const failures = scan.backgrounds
     .map((bg) => ({ bg, ratio: contrast('var(--text-muted)', bg) }))
@@ -119,7 +120,7 @@ function tutorialStyles() {
   };
 }
 
-test('tutorials: section body text reaches WCAG AA contrast on the tutorial card', () => {
+test('tutorials: section body text reaches the minimum text contrast (4.5:1) on the tutorial card', () => {
   const s = tutorialStyles();
   const ratio = contrast(s.color, s.background);
   assert.ok(ratio >= AA_NORMAL_TEXT,
@@ -138,7 +139,7 @@ test('tutorials: section body text is larger than the old 14px', () => {
 
 // Draw & Guess word-pick buttons: the length chip ("4字") is small text on a translucent gold tint,
 // and the tint sits on the button's vertical gradient. Check the chip over every gradient stop.
-test('drawguess: word-pick length chip reaches WCAG AA contrast over the button gradient', () => {
+test('drawguess: word-pick length chip reaches the minimum text contrast (4.5:1) over the button gradient', () => {
   const src = fs.readFileSync(path.join(PUBLIC_DIR, 'js', 'renderers', 'drawguess.js'), 'utf8');
   const pick = /'\.dg-pick\{([^}]*)\}/.exec(src);
   const chip = /'\.dg-pick span\{([^}]*)\}/.exec(src);

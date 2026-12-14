@@ -1,5 +1,7 @@
 'use strict';
-// Live-protocol helpers for tests/family (ported from the review's verify-games/harness.js).
+// Live-protocol helpers for tests/family. Ported from verify-games/harness.js, the shared helper of
+// the scripts that reproduced bugs during the December 2026 code review of GameNest (the review
+// scripts are kept outside this repository).
 //
 //   const srv = await startSeededServer(7);            // server.js on a free port, Math.random seeded
 //   const players = await openTable(srv, 'texas', 3);  // humans join, ready up, host starts
@@ -16,8 +18,9 @@ const { startServer, connect } = require('../../helpers/server');
 const SEED_PRELOAD = path.join(__dirname, 'seed-random.js');
 
 // How long the driver waits for a seat that no remaining test player controls (the departed seat)
-// to move. Today nothing plays a departed seat. Once M1.1 lets a bot take it over, server bots
-// move 0.8-2 s after the previous move (server.js scheduleBotMove), so 4 s is enough.
+// to move. Today nothing plays a departed seat. Once a bot takes it over (planned in the "Nothing
+// hangs" stage of the fork's development plan), server bots move 0.8-2 s after the previous move
+// (server.js scheduleBotMove), so 4 s is enough.
 const SEAT_MOVE_WAIT_MS = 4000;
 // After a move, how long to wait for every player to receive the resulting state.
 const STATE_WAIT_MS = 2000;
@@ -92,8 +95,9 @@ async function openTable(srv, game, humans, { options = {} } = {}) {
   return players;
 }
 
-// The lobby's shortcut to a grace expiry: the player goes back to the lobby (leave_room, then the
-// page closes its socket) and the lobby, from a new socket, sends release_seat because the player
+// The lobby's shortcut to the end of the grace period (the time a disconnected player has to come
+// back before the seat is freed): the player goes back to the lobby (leave_room, then the page
+// closes its socket) and the lobby, from a new socket, sends release_seat because the player
 // creates or joins another room (public/index.html). Today the seat is freed at once. Resolves with
 // the room's reaction to release_seat (a player_left broadcast), or null if none came.
 async function expireSeat(srv, leaver, witness) {

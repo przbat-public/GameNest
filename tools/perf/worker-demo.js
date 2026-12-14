@@ -1,10 +1,12 @@
 'use strict';
-// Worker-thread prototype (ported from the 2026-12 review's perf/worker-demo.js): runs the same
-// hard chess bot searches on the main thread and then in a worker_thread, while a 120 ms interval
-// (the realtime tick of snakebattle) runs on the main thread. Prints one JSON line per mode with
-// the bot move times and the tick gaps the interval saw.
+// Worker-thread prototype, ported from perf/worker-demo.js (a script from the December 2026 code
+// review of GameNest, kept outside this repository): runs the same hard chess bot searches on the
+// main thread and then in a worker_thread, while a 120 ms interval (the realtime tick of
+// snakebattle) runs on the main thread. Prints one JSON line per mode with the bot move times and
+// the tick gaps the interval saw.
 //
-//   node tools/perf/worker-demo.js [positions]    positions: how many of the 4 built-in FENs (1-4, default 4)
+//   node tools/perf/worker-demo.js [positions]    positions: how many of the 4 built-in chess positions
+//                                                 (FEN strings, Forsyth-Edwards Notation) to use (1-4, default 4)
 //   node tools/perf/worker-demo.js --help         loads the chess bot, prints usage and exits
 const { Worker, isMainThread, parentPort } = require('worker_threads');
 const { performance } = require('perf_hooks');

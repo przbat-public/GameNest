@@ -1,5 +1,6 @@
 'use strict';
-// Load scenario runner (ported from the 2026-12 review's perf/run.js). See tools/perf/README.md.
+// Load scenario runner, ported from perf/run.js (a script from the December 2026 code review of
+// GameNest, kept outside this repository). See tools/perf/README.md.
 const fs = require('fs');
 const path = require('path');
 const { execFile } = require('child_process');
@@ -14,7 +15,7 @@ busy the server is. Prints a JSON summary and writes the full result (with timel
 
   --spec SPEC        comma list of kind:humans x rooms[@startSec]          [SPEC]  (uno:4x1,snake:4x1,chess:1x1)
                      kinds: uno, snake (snakebattle), chess / reversi / checkers (1 human + 1 hard bot)
-                     e.g. chess:1x3@30 = 3 chess rooms created 30 s into the run
+                     for example chess:1x3@30 = 3 chess rooms created 30 s into the run
   --duration SEC     how long to measure after setup                         [DURATION] (120)
   --think-bot MIN,MAX  human think time in bot rooms, ms                     [THINK_BOT] (2000,5000)
   --think-uno MIN,MAX  human think time in UNO rooms, ms                     [THINK_UNO] (1000,2500)

@@ -1,13 +1,18 @@
 'use strict';
-// Ported from the review harness verify-games/hearts-live.js (finding G-3a-3, plan task M1.1).
+// Ported from verify-games/hearts-live.js, a script that reproduced this bug during the December 2026
+// code review of GameNest (the review scripts are kept outside this repository).
 //
 // In Hearts the seat after the trick leader leaves and the lobby frees it at once. Today the turn
 // skips the empty seat, but a trick still needs four cards, so the leader plays a second card
 // into the same trick (seats 0,2,3,0 ...). That seat runs out of cards early and the round ends
 // in 'ht_no_hand' with nobody able to move.
 //
-// The parent test sets the scene and must pass; the subtest states the correct behaviour and is
-// `todo` until M1.1 lands (remove the todo flag in the PR that fixes it).
+// The parent test sets the scene and must pass. The subtest states the correct behaviour and is
+// marked `todo`. A `todo` test describes a known bug that is not fixed yet: node:test reports it
+// when it fails, but it does not make `npm test` fail. The fix is planned in the "Nothing hangs"
+// stage of the fork's development plan (kept outside this repository), in the task "A bot takes
+// over an abandoned seat, and the person gets it back". Remove the `todo` flag in the pull request
+// that fixes the bug.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { startSeededServer, openTable, expireSeat, settle, drive, closeAll } = require('./helpers/live');
@@ -48,7 +53,7 @@ test('hearts: the next player leaves after the lead (live server)', async (t) =>
     }
     assert.ok(tricks.length > 0, 'at least one trick was completed after the seat was freed');
 
-    await t.test('every trick has one card from each of the four seats', { todo: 'M1.1: a departed Hearts seat makes another seat play twice in a trick' }, () => {
+    await t.test('every trick has one card from each of the four seats', { todo: 'known bug, not fixed yet: when a Hearts player leaves, another seat plays twice in the same trick (planned in the "Nothing hangs" stage of the fork\'s development plan)' }, () => {
       for (const trick of tricks) {
         const seats = trick.map(c => c.player);
         assert.deepEqual([...seats].sort(), [0, 1, 2, 3], 'trick played by seats ' + seats.join(','));

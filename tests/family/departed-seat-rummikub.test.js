@@ -1,5 +1,6 @@
 'use strict';
-// Ported from the review harness verify-games/rk-live.js (finding G-3a-1, plan task M1.1).
+// Ported from verify-games/rk-live.js, a script that reproduced this bug during the December 2026
+// code review of GameNest (the review scripts are kept outside this repository).
 //
 // A Rummikub player starts rearranging the table (phase 'manipulate') and leaves; the lobby frees
 // the seat at once (release_seat). Today skipDisconnectedTurn only moves currentPlayer on, so the
@@ -7,14 +8,18 @@
 // (savedHand / workspace), they cannot draw (g_unknown_action), and 'cancel' gives them the
 // leaver's rack, so tiles are duplicated and their own 14 vanish.
 //
-// The parent test sets the scene and must pass; the subtests state the correct behaviour and are
-// `todo` until M1.1 lands (remove the todo flags in the PR that fixes it).
+// The parent test sets the scene and must pass. The subtests state the correct behaviour and are
+// marked `todo`. A `todo` test describes a known bug that is not fixed yet: node:test reports it
+// when it fails, but it does not make `npm test` fail. The fix is planned in the "Nothing hangs"
+// stage of the fork's development plan (kept outside this repository), in the task "A bot takes
+// over an abandoned seat, and the person gets it back". Remove the `todo` flags in the pull request
+// that fixes the bug.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { startSeededServer, openTable, expireSeat, settle, drive, closeAll } = require('./helpers/live');
 
 const SEED = 11;
-const TODO = 'M1.1: a departed Rummikub seat hands its manipulate phase and rack to the next player';
+const TODO = 'known bug, not fixed yet: when a Rummikub player leaves, the next player inherits their half-finished rearrangement of the table (the \'manipulate\' phase) and their rack (planned in the "Nothing hangs" stage of the fork\'s development plan)';
 
 // First valid set in a rack: a group (one number, three colours) or a run (one colour, 3 in a row).
 function findSet(hand) {
@@ -37,7 +42,7 @@ function findSet(hand) {
 const tileCount = v => v.pool.length + v.hands.reduce((s, h) => s + h.length, 0) + v.table.reduce((s, set) => s + set.length, 0);
 const realIds = arr => (Array.isArray(arr) ? arr.filter(Boolean).map(t => t.id) : []);
 
-test('rummikub: a seat that leaves mid-manipulate (live server)', async (t) => {
+test('rummikub: a seat that leaves while rearranging the table (live server)', async (t) => {
   const srv = await startSeededServer(SEED);
   let players = [];
   try {
@@ -66,8 +71,8 @@ test('rummikub: a seat that leaves mid-manipulate (live server)', async (t) => {
     const seen = remaining.map(p => p.views.length);
     await expireSeat(srv, leaver, remaining[0]);
 
-    // The others play on the way the UI lets them: draw on their turn; if the table shows them a
-    // rearrangement they never started, press "cancel" (the only way out the UI offers).
+    // The others play on the way the game screen lets them: draw on their turn; if the table shows
+    // them a rearrangement they never started, press "cancel" (the only way out the screen offers).
     const inherited = [];
     const run = await drive(remaining, {
       act: (p, v) => {

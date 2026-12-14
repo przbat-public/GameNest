@@ -1,9 +1,9 @@
 'use strict';
 // tools/perf/ is not run by npm test (it measures load for minutes), and `npm run check`
-// (scripts/check-syntax.js, an upstream file) does not scan tools/. Keep the scripts from rotting:
-// every file must pass `node --check`, the CLIs must load all their modules (--help), and
-// botbench.js must play two moves of every game it benchmarks by default (about 0.5 s), because
-// it resolves games/ and bots/ only at run time.
+// (scripts/check-syntax.js, a file of the original GameNest project) does not scan tools/. Keep the
+// scripts from rotting: every file must pass `node --check`, the command-line scripts must load all
+// their modules (--help), and botbench.js must play two moves of every game it benchmarks by
+// default (about 0.5 s), because it resolves games/ and bots/ only at run time.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');

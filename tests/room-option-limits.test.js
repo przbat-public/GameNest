@@ -2,7 +2,7 @@
 // Room options come from the host's client and are copied into every game state and room_update.
 // set_option must refuse values that freeze the server (bot search depth), flood every client
 // (huge values) or break timers (setTimeout overflows at 2^31-1 ms), while the options the room
-// UI sends keep working. No option may push a bot into a runaway search. create_room must not
+// screen sends keep working. No option may push a bot into a runaway search. create_room must not
 // store an unknown or oversized lang on the room.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -79,7 +79,7 @@ async function apiRoomsWithin(srv, ms) {
 }
 
 // Starts `game` against one bot with `options` set, plays `firstMove(view)`, and checks that the bot
-// answers within a few seconds and HTTP stays responsive.
+// answers within a few seconds and the web server (HTTP) stays responsive.
 async function expectBotAnswers(srv, game, options, firstMove) {
   const { host } = await hostRoom(srv, game);
   await expectAccepted(host, options);
@@ -106,7 +106,7 @@ test('set_option refuses bot search overrides and the bot keeps its preset speed
     await expectRefused(host, 'botDepth', 16, 'invalid_option');
     await expectRefused(host, 'botNodes', 50000000, 'invalid_option');
     await host.close();
-    // The bot answers with its preset depth, and HTTP stays responsive.
+    // The bot answers with its preset depth, and the web server (HTTP) stays responsive.
     await expectBotAnswers(srv, 'connect4', { difficulty: 'hard' }, () => ({ col: 3 }));
   } finally {
     await srv.stop();
@@ -198,7 +198,7 @@ test('set_option refuses non-finite and out-of-range time values', async () => {
     await expectRefused(host, 'totalRounds', Infinity, 'invalid_option',
       { raw: '{"type":"set_option","data":{"key":"totalRounds","value":-1e400}}' });
 
-    // Time options are seconds, up to a day (the UI offers at most 300 s). drawguess adds a 2 s
+    // Time options are seconds, up to a day (the room screen offers at most 300 s). drawguess adds a 2 s
     // grace to its deadline, so values just under setTimeout's 2^31-1 ms limit still overflowed.
     const { host: dgHost, created } = await hostRoom(srv, 'drawguess');
     await expectAccepted(dgHost, { drawTime: 86400 });
@@ -240,7 +240,7 @@ test('set_option refuses non-finite and out-of-range time values', async () => {
   }
 });
 
-test('options the room UI sends are still accepted', async () => {
+test('options the room screen sends are still accepted', async () => {
   const srv = await startServer();
   const cases = [
     ['chess', { bestOf: 3, difficulty: 'hard' }],
@@ -274,7 +274,7 @@ test('options the room UI sends are still accepted', async () => {
   }
 });
 
-test('create_room keeps an unknown or oversized lang off the room (zh fallback)', async () => {
+test('create_room keeps an unknown or oversized lang off the room (falls back to Chinese, zh)', async () => {
   const srv = await startServer();
   try {
     for (const lang of ['pl', 'x'.repeat(BIG), 42]) {

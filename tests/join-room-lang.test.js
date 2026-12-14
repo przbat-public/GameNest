@@ -1,5 +1,5 @@
 // Errors on the join_room path are sent before the socket has a room, so they must use the
-// language the joining client sends (or the target room's language), not always zh.
+// language the joining client sends (or the target room's language), not always Chinese (zh).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { startServer, connect } = require('./helpers/server');
@@ -22,7 +22,7 @@ test('join_room errors are in the joining client\'s language', async () => {
     lost.send('join_room', { roomId: 'NOPE', lang: 'zh' });
     assert.equal((await lost.waitFor('error')).message, zh.room_not_found);
 
-    // Full room created in zh: an en client is told in English
+    // Full room created in Chinese (zh): a client that sends English (en) is told in English
     const host = await open();
     host.send('create_room', { game: 'tictactoe', lang: 'zh' });
     const created = await host.waitFor('room_created');
@@ -34,7 +34,7 @@ test('join_room errors are in the joining client\'s language', async () => {
     late.send('join_room', { roomId: created.roomId, lang: 'en' });
     assert.equal((await late.waitFor('error')).message, en.room_full);
 
-    // Full room created in en, client sends no lang: use the room's language
+    // Full room created in English, client sends no lang: use the room's language
     const host2 = await open();
     host2.send('create_room', { game: 'tictactoe', lang: 'en' });
     const created2 = await host2.waitFor('room_created');

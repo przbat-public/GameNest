@@ -1,8 +1,9 @@
 // Fork-only: keep tablets awake in a room when the page is served over plain http.
 //
-// The Screen Wake Lock API exists only in secure contexts, so on
-// http://<LAN-IP> the navigator.wakeLock code in room-client.js does nothing
-// and tablets auto-lock during slow turns. Fallback (the NoSleep.js trick):
+// The browser's Screen Wake Lock API (the standard way for a page to keep the
+// screen on) exists only in secure contexts, so on http://<LAN-IP> (the Mac's
+// address in the local network) the navigator.wakeLock code in room-client.js
+// does nothing and tablets auto-lock during slow turns. Fallback (the NoSleep.js trick):
 // a tiny, invisible inline video with a silent audio track, started from a
 // user gesture and kept playing. Browsers keep the display on only while
 // such a video plays:
@@ -12,7 +13,7 @@
 //  - Chrome (VideoWakeLock) needs audio with volume > 0, or a video covering
 //    at least 20% of the viewport.
 // Side effect: while the unmuted clip plays, the page holds the audio focus,
-// so iOS stops music playing in other apps and Android may duck it.
+// so iOS stops music playing in other apps and Android may lower its volume.
 // The clips are black, silent and 2 s long (Chrome shows no media
 // notification for audio shorter than 5 s). With ffmpeg 9.0.1 these
 // commands rebuild them byte for byte:

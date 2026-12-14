@@ -1,13 +1,17 @@
 'use strict';
-// Ported from the review harness verify-games/ww.js, part 1 (finding WW-1, plan task M1.5).
+// Ported from part 1 of verify-games/ww.js, a script that reproduced this bug during the December
+// 2026 code review of GameNest (the review scripts are kept outside this repository).
 //
 // games/werewolf.js gives the witch's night step 25 s when a living witch still has a potion,
 // and only 5-8 s otherwise. Every player sees that countdown, so its length tells the table
 // whether the witch is alive and still holds a potion. (The code comment claims the length
 // "gives nothing away".)
 //
-// The parent test checks the scene and must pass; the subtests state the correct behaviour and
-// are `todo` until M1.5 lands (remove the flags in the PR that fixes it).
+// The parent test checks the scene and must pass. The subtests state the correct behaviour and
+// are marked `todo`. A `todo` test describes a known bug that is not fixed yet: node:test reports it
+// when it fails, but it does not make `npm test` fail. The fix is planned in the "Nothing hangs"
+// stage of the fork's development plan (kept outside this repository), in the task "Werewolf: a
+// fixed length for the witch step". Remove the `todo` flags in the pull request that fixes the bug.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const ww = require('../../games/werewolf');
@@ -40,7 +44,7 @@ test('werewolf: how long the witch step lasts', async (t) => {
   const noPotions = range(SEEDS.map(seed => witchStepSeconds(seed, (s) => { s.potions.save = false; s.potions.poison = false; })));
   assert.ok(withPotions[0] >= 10, 'a witch with potions gets time to decide');
 
-  const TODO = 'M1.5: the witch step is shorter when the witch is dead or out of potions';
+  const TODO = 'known bug, not fixed yet: in Werewolf the witch step is shorter when the witch is dead or out of potions (planned in the "Nothing hangs" stage of the fork\'s development plan)';
   await t.test('it is the same when the witch is dead', { todo: TODO }, () => {
     assert.deepEqual(dead, withPotions, 'shortest/longest witch step in seconds');
   });

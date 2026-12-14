@@ -1,5 +1,6 @@
 'use strict';
-// Shared load-test helpers (ported from the 2026-12 review's perf/lib.js):
+// Shared load-test helpers, ported from perf/lib.js (a script from the December 2026 code review of
+// GameNest, kept outside this repository):
 // - a protocol-accurate GameNest client (the same messages as public/index.html and
 //   public/js/room-client.js),
 // - simulated players for UNO, snakebattle, chess, reversi and checkers,
@@ -38,7 +39,8 @@ function summary(arr) {
 
 // ---------- command line ----------
 // Flags shared by run.js and storm.js. Every flag also has an environment variable (in brackets
-// in each script's --help) so the review's original `SPEC=... DURATION=... node run.js` still works.
+// in each script's --help), so the way the review's original scripts were run,
+// `SPEC=... DURATION=... node run.js`, still works.
 function cli(spec, help) {
   const options = { help: { type: 'boolean', short: 'h' } };
   for (const [name, o] of Object.entries(spec)) options[name] = { type: o.type || 'string' };
@@ -149,8 +151,8 @@ class Client {
   terminate() { try { this.ws.terminate(); } catch (e) {} }
 }
 
-// Build a room the way the real UI does: host creates (lobby socket), others join, everyone sets a name,
-// host applies options, everyone presses ready, host starts.
+// Build a room the way the real pages (the lobby and the room page) do: host creates (lobby socket), others
+// join, everyone sets a name, host applies options, everyone presses ready, host starts.
 async function setupRoom(game, nHumans, { bots = 0, options = {}, lang = 'en', tag = '' } = {}) {
   const host = new Client(tag + game + '#0');
   await host.connect();
@@ -242,7 +244,7 @@ function chessMove(st) {
   const m = moves[Math.floor(Math.random() * moves.length)];
   return [{ from: { row: 8 - +m.from[1], col: FILES.indexOf(m.from[0]) }, to: { row: 8 - +m.to[1], col: FILES.indexOf(m.to[0]) }, promote: m.promotion ? m.promotion.toUpperCase() : undefined }];
 }
-// Human side of reversi/checkers: the repo's own bot at depth 1 on a copy (cheap, always legal).
+// Human side of reversi/checkers: the repository's own bot at depth 1 on a copy (cheap, always legal).
 function shallow(botMod) {
   return (st, me) => {
     const copy = Object.assign({}, st, { _options: { difficulty: 'easy', botDepth: 1 } });
@@ -253,7 +255,7 @@ function shallow(botMod) {
 const reversiMove = shallow(reversiBot);
 const checkersMove = shallow(checkersBot);
 
-// Realtime snake driver: steers with the repo's snake bot every other tick, only sends on change
+// Realtime snake driver: steers with the repository's snake bot every other tick, only sends on change
 // (like a human pressing an arrow key). Records tick inter-arrival and bytes.
 function driveSnake(room, { stats, restartDelay = 2000 }) {
   let stopped = false;
@@ -301,7 +303,8 @@ function driveSnake(room, { stats, restartDelay = 2000 }) {
 }
 
 // Probe: a socket in no room sends join_room for a non-existent room; the server answers with an
-// error immediately. RTT = queueing behind whatever the server's single thread is doing.
+// error immediately. The round-trip time (RTT) = queueing behind whatever the server's single thread
+// is doing.
 function startProbe(intervalMs = 100) {
   const p = new Client('probe');
   const rtts = [];
@@ -314,7 +317,7 @@ function startProbe(intervalMs = 100) {
       }
     });
     timer = setInterval(() => {
-      if (p._sentAt != null) return; // still waiting (server stalled): the stall shows up as one big RTT
+      if (p._sentAt != null) return; // still waiting (server stalled): the stall shows up as one big round-trip time
       p._sentAt = performance.now(); seq++;
       p.send('join_room', { roomId: 'NOPE' + (seq % 10) });
     }, intervalMs);

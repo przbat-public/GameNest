@@ -1,5 +1,8 @@
-// Fork-only: keep tablets awake over plain http (public/fork/keepawake.js,
-// loaded by the single public/fork/boot.js hook in game.html).
+// Fork-only: keep tablets awake over plain http (public/fork/keepawake.js, loaded
+// by public/fork/boot.js). game.html loads boot.js with a single hook: one extra
+// line in a file of the original GameNest project that loads the fork's code.
+// "Wake Lock API" below is the browser's Screen Wake Lock API, the standard way for
+// a page to keep the screen on; it works only in secure contexts.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -155,7 +158,7 @@ function mediaUrls(video) {
   return urls;
 }
 
-test('fork hook: the room page loads /fork/boot.js exactly once', () => {
+test('fork loader line: the room page loads /fork/boot.js exactly once', () => {
   const html = fs.readFileSync(path.join(ROOT, 'public', 'game.html'), 'utf8');
   assert.strictEqual(html.split(HOOK).length - 1, 1, 'game.html must contain exactly one ' + HOOK);
   assert.strictEqual((html.match(/\/fork\/boot\.js/g) || []).length, 1, 'no other reference to /fork/boot.js in game.html');
@@ -210,7 +213,7 @@ test('keepawake: without a usable Wake Lock API the first tap starts a hidden in
   const videos = b.videos();
   assert.strictEqual(videos.length, 1, 'one video element after the first gesture');
   const v = videos[0];
-  assert.strictEqual(v.parentNode, b.document.body, 'the video is in the DOM');
+  assert.strictEqual(v.parentNode, b.document.body, 'the video is in the page (DOM)');
   assert.ok(v.playCalls >= 1, 'play() was called from the gesture');
   assert.ok(v.playsInline === true || v.hasAttribute('playsinline'), 'playsinline (no iOS fullscreen)');
   // WebKit only disables display sleep for unmuted video+audio that is not looping
@@ -327,7 +330,7 @@ test('keepawake: runs unless both the Wake Lock API and a secure context are pre
 });
 
 test('keepawake: loading the script twice still starts a single video', async () => {
-  // e.g. a duplicated hook line, or boot.js listing the feature twice.
+  // For example a duplicated hook line, or boot.js listing the feature twice.
   const b = fakeBrowser({ secure: false, wakeLock: false });
   b.run(KEEPAWAKE);
   b.run(KEEPAWAKE);

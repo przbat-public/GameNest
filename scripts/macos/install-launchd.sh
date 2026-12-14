@@ -1,7 +1,8 @@
 #!/bin/bash
-# Installs GameNest as a per-user LaunchAgent: it starts at login, launchd restarts it
-# when it exits (crash, kill), and caffeinate -is keeps the Mac from sleeping while it
-# runs. Running the script again replaces the job (e.g. after upgrading Node.js).
+# Installs GameNest as a per-user LaunchAgent (a macOS background service): it starts
+# at login, launchd restarts it when it exits (crash, kill), and caffeinate -is keeps
+# the Mac from sleeping while it runs. Running the script again replaces the job (for
+# example after upgrading Node.js).
 #
 #   scripts/macos/install-launchd.sh [--port N] [--node /path/to/node] [--dry-run]
 #
@@ -75,9 +76,10 @@ xml_escape() {
   printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'
 }
 
-# ProcessType Interactive: without it launchd applies background CPU/IO throttling,
-# which would slow bots and broadcasts. launchd's default open-file soft limit is 256
-# (hard: unlimited), too low for a room full of WebSockets, hence NumberOfFiles.
+# ProcessType Interactive: without it launchd limits the processor and input/output use
+# of a background job (CPU/IO throttling), which would slow bots and broadcasts.
+# launchd's default open-file soft limit is 256 (hard: unlimited), too low for a room
+# full of WebSockets, hence NumberOfFiles.
 build_plist() {
   local env_block=''
   if [ -n "$PORT_ARG" ]; then
@@ -155,7 +157,7 @@ protected_folder_warning() {
       info ''
       info "warning: $REPO_ROOT is in a folder macOS protects (Desktop, Documents, Downloads, iCloud)."
       info '         A LaunchAgent may be denied access there; if the server does not start, move the'
-      info '         checkout (e.g. to ~/GameNest) and run this script again.'
+      info '         checkout (for example to ~/GameNest) and run this script again.'
       ;;
   esac
 }
@@ -164,11 +166,11 @@ SHOWN_PORT="${PORT_ARG:-$DEFAULT_PORT}"
 
 if [ "$DRY_RUN" = 1 ]; then
   info 'Dry run: nothing is changed. The LaunchAgent would be:'
-  info "  plist: $PLIST_PATH"
-  info "  node:  $NODE_BIN"
-  info "  repo:  $REPO_ROOT"
-  info "  logs:  $OUT_LOG"
-  info "         $ERR_LOG"
+  info "  plist:  $PLIST_PATH"
+  info "  node:   $NODE_BIN"
+  info "  folder: $REPO_ROOT"
+  info "  logs:   $OUT_LOG"
+  info "          $ERR_LOG"
   info 'Steps:'
   if job_loaded; then
     info "  launchctl bootout $LAUNCHD_TARGET   (replaces the loaded job)"

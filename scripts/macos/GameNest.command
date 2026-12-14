@@ -4,7 +4,7 @@
 # To start GameNest automatically at login instead, use install-launchd.sh.
 set -euo pipefail
 
-# Finder may open this through a symlink (e.g. one on the Desktop): find the real file.
+# Finder may open this through a symlink (for example one on the Desktop): find the real file.
 here="${BASH_SOURCE[0]}"
 while [ -L "$here" ]; do
   link="$(readlink "$here")"

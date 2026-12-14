@@ -1,7 +1,8 @@
-// Upstream's Android app embeds nodejs-mobile 18 without full ICU. Its V8 rejects Unicode
+// The Android app of the original GameNest project embeds nodejs-mobile 18 without the full ICU
+// library (International Components for Unicode). Its JavaScript engine (V8) rejects Unicode
 // property escapes (\p{L}, \p{M}, \p{Script=Han}, ...) when the file is parsed, so a single such
-// regex in a game module stops the whole server at startup (see bots/undercover.js). Code the
-// server loads must use explicit character ranges instead.
+// regular expression in a game module stops the whole server at startup (see bots/undercover.js).
+// Code the server loads must use explicit character ranges instead.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

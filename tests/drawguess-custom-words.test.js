@@ -1,5 +1,5 @@
 'use strict';
-// Draw & Guess with custom multi-word phrases and accented (e.g. Polish) words:
+// Draw & Guess with custom multi-word phrases and accented (for example Polish) words:
 // list parsing, the guesser's word mask and diacritic-insensitive guess matching.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -23,8 +23,9 @@ function stageWith(word) {
   return st;
 }
 
-// What a browser shows: runs of ASCII whitespace collapse into one space, so a word gap has to be
-// some other character. Returns the number of blanks in each visible group.
+// What a browser shows: runs of ASCII whitespace (space, tab, line feed, carriage return, form feed)
+// collapse into one space, so a word gap has to be some other character. Returns the number of
+// blanks in each visible group.
 function maskGroups(mask) {
   return mask.replace(/[ \t\n\r\f]+/g, '').split(/[^＿]+/).filter(Boolean).map(g => g.length);
 }
@@ -34,7 +35,7 @@ test('custom words are split on commas and new lines, never on spaces', () => {
   assert.deepEqual(customPool('Polar Bear\nIce Cream'), ['Polar Bear', 'Ice Cream']);
 });
 
-test('custom words: whitespace between two Han characters still separates (upstream behaviour)', () => {
+test('custom words: whitespace between two Han characters still separates (as in the original GameNest)', () => {
   assert.deepEqual(customPool('螺蛳粉 显眼包\n电动车'), ['螺蛳粉', '显眼包', '电动车']);
   // Latin phrases and mixed Latin/Han phrases stay whole
   assert.deepEqual(customPool('AI 机器人, Pałac Kultury'), ['AI 机器人', 'Pałac Kultury']);
@@ -82,7 +83,7 @@ test('guesses ignore diacritics, case and spacing (including ł)', () => {
   assert.equal(dg.handleMove({ type: 'stage_guess', text: 'palac kultury' }, st3, 1), null);
 });
 
-test('Polish letters fold even where normalize() does nothing (Android Node has no full ICU)', () => {
+test('Polish letters fold even where normalize() does nothing (the Android app\'s Node lacks the full ICU Unicode library)', () => {
   const key = require.resolve('../games/drawguess');
   const normalize = String.prototype.normalize;
   String.prototype.normalize = function () { return String(this); };
@@ -120,7 +121,7 @@ test('Chinese words still match exactly (plus Traditional and full-width forms)'
 
 test('custom words pasted in decomposed form (NFD) are stored composed, one blank per letter', () => {
   const nfd = 'żółw, biały niedźwiedź'.normalize('NFD');
-  assert.deepEqual(customPool(nfd + ', żółw'), ['żółw', 'biały niedźwiedź'], 'NFC and deduplicated');
+  assert.deepEqual(customPool(nfd + ', żółw'), ['żółw', 'biały niedźwiedź'], 'composed (NFC) and deduplicated');
   const st = newGame(3, { categories: ['__none__'], customWords: 'żółw'.normalize('NFD') });
   assert.equal(st.word, 'żółw', 'the picked word is composed');
   assert.deepEqual(maskGroups(dg.playerView(st, 1).myTask.wordMask), [4]);
@@ -136,7 +137,7 @@ test('every character the mask leaves visible may be left out of a guess', () =>
     const tokens = dg.playerView(st, 1).myTask.wordMask.split(' ');
     const chars = Array.from(word);
     assert.equal(tokens.length, chars.length, 'one mask token per character of ' + word);
-    // Type only the blanked characters, i.e. without any visible punctuation or word gap
+    // Type only the blanked characters, that is without any visible punctuation or word gap
     const typed = chars.filter((ch, i) => tokens[i] === '＿').join('');
     if (dg.handleMove({ type: 'stage_guess', text: typed }, st, 1) !== null) failed.push(word + ' <- ' + typed);
   }

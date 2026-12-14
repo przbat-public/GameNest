@@ -1,6 +1,7 @@
-// Mac host scripts (scripts/macos) and the fork crash-logging hook (fork/index.js).
+// Mac host scripts (scripts/macos) and the fork's crash logging (fork/index.js).
 // The script checks need macOS (bash scripts around launchctl/plutil). Nothing here
-// installs a LaunchAgent: install-launchd.sh only runs with --dry-run and a throwaway HOME.
+// installs a LaunchAgent (the macOS service that starts GameNest after login):
+// install-launchd.sh only runs with --dry-run and a throwaway HOME.
 // The crash-logging checks are plain Node and run everywhere.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -107,7 +108,8 @@ test('install-launchd.sh --dry-run prints a valid LaunchAgent plist and changes 
   assert.notEqual(job.StandardOutPath, job.StandardErrorPath);
   assert.deepEqual(job.EnvironmentVariables, { PORT: '3456' });
 
-  // The human-readable part goes to stderr: log location and LAN URLs with the port.
+  // The human-readable part goes to stderr: log location and the local network (LAN)
+  // addresses with the port.
   assert.ok(res.stderr.includes(logDir), res.stderr);
   assert.match(res.stderr, /http:\/\/\S+:3456/);
   // Dry run: no LaunchAgents plist, no log directory, nothing written under HOME.
@@ -186,7 +188,8 @@ test('install and uninstall refuse to run as root (sudo)', { skip: notMac }, (t)
 
 // ifconfig fixtures for lan_ips/print_urls (common.sh). Internet Sharing puts the Mac's
 // hotspot on bridge100 with a physical member (en0/ap1); Virtualization.framework and
-// vmnet NAT use bridge100 too, but with vmenet members only.
+// the vmnet shared network for virtual machines (NAT, network address translation) use
+// bridge100 too, but with vmenet members only.
 const IFCONFIG = {
   lo: 'lo0: flags=8049<UP,LOOPBACK,RUNNING,MULTICAST> mtu 16384\n'
     + '\tinet 127.0.0.1 netmask 0xff000000\n',
@@ -245,28 +248,29 @@ function printUrls(t, ifconfigText) {
   return { out: res.stdout, ips };
 }
 
-test('LAN URLs include the Mac\'s own hotspot (Internet Sharing bridge), not VM or VPN networks', { skip: notMac }, (t) => {
+test('local network (LAN) addresses include the Mac\'s own hotspot (Internet Sharing bridge), not virtual machine or virtual private network (VPN) networks', { skip: notMac }, (t) => {
   // The Mac is the network: Wi-Fi shared as a hotspot, nothing else connected.
   let res = printUrls(t, IFCONFIG.lo + IFCONFIG.wifiNoIp + IFCONFIG.thunderboltBridge + IFCONFIG.hotspot('en0'));
   assert.deepEqual(res.ips, ['192.168.2.1'], res.out);
-  assert.doesNotMatch(res.out, /no LAN address found/, res.out);
+  assert.doesNotMatch(res.out, /no local network address found/, res.out);
 
   // Ethernet to the house router and a hotspot on Wi-Fi: both groups of players.
   res = printUrls(t, IFCONFIG.lo + IFCONFIG.ethernetLan + IFCONFIG.hotspot('ap1'));
   assert.deepEqual(res.ips, ['10.0.0.5', '192.168.2.1'], res.out);
 
-  // Home Wi-Fi plus a VPN, a VM NAT bridge and a link-local Thunderbolt Bridge.
+  // Home Wi-Fi plus a VPN (virtual private network), a virtual machine NAT bridge and a link-local
+  // Thunderbolt Bridge.
   res = printUrls(t, IFCONFIG.lo + IFCONFIG.wifiLan + IFCONFIG.vpn + IFCONFIG.thunderboltBridge + IFCONFIG.vmNat);
   assert.deepEqual(res.ips, ['192.168.1.10'], res.out);
   assert.match(res.out, /http:\/\/family-mac\.local:3000/);
 
-  // Only a VM NAT bridge: nothing players can reach, say so.
+  // Only a virtual machine NAT bridge: nothing players can reach, say so.
   res = printUrls(t, IFCONFIG.lo + IFCONFIG.wifiNoIp + IFCONFIG.vmNat);
   assert.deepEqual(res.ips, [], res.out);
-  assert.match(res.out, /http:\/\/localhost:3000 .*no LAN address found/);
+  assert.match(res.out, /http:\/\/localhost:3000 .*no local network address found/);
 });
 
-test('fork crash hook: an uncaught exception is logged with a timestamp, then exit code 1', () => {
+test('fork crash logging: an uncaught exception is logged with a timestamp, then exit code 1', () => {
   // The long timer keeps the process alive, so exiting at all proves the handler exits.
   const res = runNode(`require(${JSON.stringify(path.join(REPO, 'fork'))});
     setTimeout(() => { throw new Error('boom-uncaught'); }, 10);
@@ -276,7 +280,7 @@ test('fork crash hook: an uncaught exception is logged with a timestamp, then ex
   assert.match(res.stderr, /\n\s+at /, 'stack trace is logged');
 });
 
-test('fork crash hook: an unhandled rejection is logged and the process keeps running', () => {
+test('fork crash logging: an unhandled rejection is logged and the process keeps running', () => {
   const res = runNode(`require(${JSON.stringify(path.join(REPO, 'fork'))});
     Promise.reject(new Error('boom-rejected'));
     Promise.reject('plain-reason');
@@ -288,7 +292,7 @@ test('fork crash hook: an unhandled rejection is logged and the process keeps ru
   assert.match(res.stderr, new RegExp(ISO_STAMP + '[^\\n]*plain-reason'));
 });
 
-test('fork crash hook: values that cannot be described are still logged', () => {
+test('fork crash logging: values that cannot be described are still logged', () => {
   // An Error whose stack getter throws: still logged, still exit code 1 (not 7).
   let res = runNode(`require(${JSON.stringify(path.join(REPO, 'fork'))});
     const err = new Error('odd-stack');
@@ -312,7 +316,7 @@ test('fork crash hook: values that cannot be described are still logged', () => 
   assert.equal(logged.length, 2, res.stderr);
 });
 
-test('server.js installs the fork crash hook', () => {
+test('server.js turns on the fork\'s crash logging', () => {
   const res = runNode(`require('./server.js');
     Promise.reject(new Error('boom-server'));
     setTimeout(() => { console.log('still-alive'); process.exit(0); }, 300);`,
@@ -324,7 +328,7 @@ test('server.js installs the fork crash hook', () => {
 
 // android/copy-nodejs-project.ps1 and the workflow fallback copy a fixed list of
 // folders that does not include fork/; server.js must still load from such a copy.
-test('server.js still loads when fork/ is not shipped (Android asset copy)', (t) => {
+test('server.js still loads when fork/ is not shipped (the copy of the server files inside the Android app)', (t) => {
   const dir = tmpDir(t, 'gamenest-nofork-');
   for (const file of ['server.js', 'startup-port.js']) {
     fs.copyFileSync(path.join(REPO, file), path.join(dir, file));

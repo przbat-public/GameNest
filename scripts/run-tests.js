@@ -3,7 +3,8 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const testsDir = path.resolve(__dirname, '..', 'tests');
-// tests/family/ holds the family fork's regression tests (absent upstream).
+// tests/family/ holds the family fork's regression tests (the original GameNest project has
+// no such folder).
 const listTests = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir) : [])
   .filter((name) => name.endsWith('.test.js'))
   .sort()

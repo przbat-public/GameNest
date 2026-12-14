@@ -1,4 +1,4 @@
-// `npm run check` (scripts/check-syntax.js, an upstream file) does not scan fork/.
+// `npm run check` (scripts/check-syntax.js, a file of the original GameNest project) does not scan fork/.
 // Fork modules can load conditionally, so a test that only requires fork/index.js
 // would miss a syntax error in them: check every fork/**/*.js with `node --check`.
 const test = require('node:test');

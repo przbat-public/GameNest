@@ -63,7 +63,7 @@ function stopServer(child) {
   });
 }
 
-// Opens a WebSocket client. `target` is a started server, a port number or a ws:// URL.
+// Opens a WebSocket client. `target` is a started server, a port number or a ws:// address.
 // Every message is recorded in `msgs`; `last[type]` keeps the latest of each type.
 function connect(target) {
   const url = typeof target === 'string' ? target

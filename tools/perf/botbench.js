@@ -1,12 +1,13 @@
 'use strict';
-// Offline bot micro-benchmark (ported from the 2026-12 review's perf/botbench.js): how long does
-// one bot.getMove block the event loop, per game and difficulty? Bot plays bot (both seats the same
-// difficulty) in-process, no server. Prints one JSON line per game.
+// Offline bot micro-benchmark, ported from perf/botbench.js (a script from the December 2026 code
+// review of GameNest, kept outside this repository): how long does one bot.getMove block the event
+// loop, per game and difficulty? Bot plays bot (both seats the same difficulty) in-process, no
+// server. Prints one JSON line per game.
 //
 //   node tools/perf/botbench.js [games] [difficulty]
 //   games:      comma list of games/<name>.js with a bots/<name>.js   (chess,reversi,checkers,go9,gomoku,connect4,chinesechess)
 //   difficulty: easy | normal | hard                                   (hard)
-//   CAP_MS:     time budget per game, ms                               (40000)
+//   CAP_MS:     time budget per game, in milliseconds                  (40000)
 //   MAX_GAMES:  bot-vs-bot games per game type                         (6)
 //   MAX_PLIES:  moves per game                                         (300)
 const path = require('path');

@@ -1,6 +1,7 @@
 'use strict';
 // Fork-only entry point, loaded by server.js (see FORK.md). Fork features hang off
-// this module so that upstream files only carry the one require line.
+// this module so that files of the original GameNest project (upstream) only carry
+// the one require line.
 const fs = require('fs');
 const util = require('util');
 

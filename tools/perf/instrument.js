@@ -1,9 +1,11 @@
 'use strict';
 // Server-side sampler, preloaded with `node --require ./tools/perf/instrument.js server.js`
-// (run.js and storm.js do this for you). It changes no repo file: it only wraps functions at
-// runtime and appends one JSON line per second to $PERF_OUT (default: gamenest-perf/server-metrics.jsonl
-// in the OS temp dir) with:
-//   event-loop delay (mean/p50/p99/max), event-loop utilisation, CPU %, RSS/heap,
+// (run.js and storm.js do this for you). It changes no file of the repository: it only wraps
+// functions at runtime and appends one JSON line per second to $PERF_OUT (default:
+// gamenest-perf/server-metrics.jsonl in the operating system's temporary folder) with:
+//   event-loop delay (mean, median p50, 99th percentile p99, max), event-loop utilisation,
+//   processor (CPU) use in %, memory held by the server process (resident set size, RSS) and the
+//   JavaScript heap,
 //   WebSocket bytes and messages sent (by message type), JSON.stringify time,
 //   per-game handleMove/tick/playerView and bot getMove timings, and every bot move > 50 ms.
 const { monitorEventLoopDelay, performance } = require('perf_hooks');
@@ -22,7 +24,7 @@ let eluPrev = performance.eventLoopUtilization();
 let cpuPrev = process.cpuUsage();
 let tPrev = performance.now();
 
-// ---- WS send accounting (the same `ws` module instance server.js loads) ----
+// ---- WebSocket send accounting (the same `ws` module instance server.js loads) ----
 const WS = require(require.resolve('ws', { paths: [ROOT] }));
 const sent = { bytes: 0, msgs: 0, byType: Object.create(null) };
 const origSend = WS.prototype.send;

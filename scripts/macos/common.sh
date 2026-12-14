@@ -30,7 +30,8 @@ require_macos() {
 
 # Under sudo HOME is still the user's, so the plist and log folder would end up
 # root-owned in the user's Library (the job could not write its logs) while
-# launchctl targets gui/0. The LaunchAgent belongs to the logged-in user.
+# launchctl targets gui/0. The LaunchAgent (the macOS service that starts GameNest
+# after login) belongs to the logged-in user.
 refuse_root() {
   if [ "$(id -u)" = 0 ]; then
     die 'do not run this with sudo or as root: the LaunchAgent belongs to your user account. Run it again without sudo.'
@@ -64,10 +65,11 @@ resolve_node() {
   printf '%s\n' "$real"
 }
 
-# IPv4 addresses other devices on the LAN can reach (no loopback, VPN tunnels or
-# point-to-point /32 links). A bridge counts only as the Mac's own Internet Sharing
-# hotspot: a private address and a physical member (en*, ap*). That leaves out the NAT
-# bridges of virtual machines (vmenet* members only) and the Thunderbolt Bridge's
+# IPv4 addresses other devices on the local network (LAN) can reach (no loopback,
+# VPN (virtual private network) tunnels or point-to-point /32 links). A bridge counts
+# only as the Mac's own Internet Sharing hotspot: a private address and a physical
+# member (en*, ap*). That leaves out the NAT (network address translation) bridges
+# of virtual machines (vmenet* members only) and the Thunderbolt Bridge's
 # self-assigned 169.254 address.
 lan_ips() {
   ifconfig 2>/dev/null | awk '
@@ -87,7 +89,7 @@ lan_ips() {
   ' || true
 }
 
-# Prints the URLs players can open for port $1.
+# Prints the addresses players can open for port $1.
 print_urls() {
   local port="$1" ip host found=0
   for ip in $(lan_ips); do
@@ -96,10 +98,10 @@ print_urls() {
   done
   host="$(scutil --get LocalHostName 2>/dev/null || true)"
   if [ -n "$host" ]; then
-    printf '  http://%s.local:%s   (Apple devices; Android may need the IP address)\n' "$host" "$port"
+    printf '  http://%s.local:%s   (Apple devices; Android may need the numeric address)\n' "$host" "$port"
   fi
   if [ "$found" = 0 ]; then
-    printf '  http://localhost:%s   (no LAN address found: is Wi-Fi or Ethernet connected?)\n' "$port"
+    printf '  http://localhost:%s   (no local network address found: is Wi-Fi or Ethernet connected?)\n' "$port"
   fi
 }
 
@@ -107,7 +109,7 @@ job_loaded() {
   launchctl print "$LAUNCHD_TARGET" >/dev/null 2>&1
 }
 
-# PID of the running job (the caffeinate wrapper around node), or nothing.
+# Process id (PID) of the running job (the caffeinate wrapper around node), or nothing.
 job_pid() {
   launchctl print "$LAUNCHD_TARGET" 2>/dev/null | awk '$1 == "pid" && $2 == "=" { print $3; exit }' || true
 }

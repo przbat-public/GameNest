@@ -1,5 +1,6 @@
 'use strict';
-// Disconnect / reconnect storm (ported from the 2026-12 review's perf/storm.js). See tools/perf/README.md.
+// Disconnect / reconnect storm, ported from perf/storm.js (a script from the December 2026 code
+// review of GameNest, kept outside this repository). See tools/perf/README.md.
 const fs = require('fs');
 const path = require('path');
 const { performance } = require('perf_hooks');

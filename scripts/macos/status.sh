@@ -1,6 +1,6 @@
 #!/bin/bash
-# Shows whether the GameNest LaunchAgent is running, the addresses players open and
-# the last lines of its logs.
+# Shows whether the GameNest LaunchAgent (the macOS service that starts GameNest after
+# login) is running, the addresses players open and the last lines of its logs.
 #
 #   scripts/macos/status.sh [LINES]   (log lines to show, default 20)
 set -euo pipefail

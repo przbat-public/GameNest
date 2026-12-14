@@ -1,11 +1,13 @@
-// Fork-only client loader. Upstream pages get a single hook line,
+// Fork-only client loader. Pages of the original GameNest project (upstream) get
+// a single extra line that loads this file,
 //   <script src="/fork/boot.js" defer></script>
-// and every fork client feature is loaded from here, so the upstream markup
-// stays untouched apart from that line.
+// and every fork client feature is loaded from here, so the original project's
+// markup stays untouched apart from that line.
 (function () {
   'use strict';
   var features = [
-    // Keeps tablets awake in a room when the Wake Lock API is unavailable (plain http).
+    // Keeps tablets awake in a room when the browser's Screen Wake Lock API, which
+    // keeps the screen on, is unavailable (plain http).
     { src: '/fork/keepawake.js', page: /\/game\.html$/ }
   ];
   var path = (window.location && window.location.pathname) || '/';

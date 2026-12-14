@@ -1,5 +1,6 @@
 #!/bin/bash
-# Stops the GameNest LaunchAgent and removes its plist. Logs are kept.
+# Stops the GameNest LaunchAgent (the macOS service that starts GameNest after login)
+# and removes its plist. Logs are kept.
 #
 #   scripts/macos/uninstall-launchd.sh [--dry-run]
 set -euo pipefail

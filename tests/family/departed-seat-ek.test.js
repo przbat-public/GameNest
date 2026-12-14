@@ -1,7 +1,8 @@
 'use strict';
-// Ported from the review harness verify-games/ek.js, parts 2 and 3 (finding G-3a-4, plan task M1.1).
-// The harness faked the server's skip in-process; these tests go through a live server instead, so
-// they turn green whatever the server-side fix looks like.
+// Ported from parts 2 and 3 of verify-games/ek.js, a script that reproduced this bug during the
+// December 2026 code review of GameNest (the review scripts are kept outside this repository).
+// That script imitated the server's turn skip inside its own process; these tests go through a live
+// server instead, so they turn green whatever the server-side fix looks like.
 //
 // Exploding Kittens: a player leaves in the middle of their turn and the lobby frees the seat at
 // once. Today the turn just moves to the next player, who then
@@ -9,8 +10,12 @@
 //   their own turn, or
 // - sees the three cards the leaver peeked at with See the Future.
 //
-// The parent tests set the scene and must pass; the subtests state the correct behaviour and are
-// `todo` until M1.1 lands (remove the todo flags in the PR that fixes it).
+// The parent tests set the scene and must pass. The subtests state the correct behaviour and are
+// marked `todo`. A `todo` test describes a known bug that is not fixed yet: node:test reports it
+// when it fails, but it does not make `npm test` fail. The fix is planned in the "Nothing hangs"
+// stage of the fork's development plan (kept outside this repository), in the task "A bot takes
+// over an abandoned seat, and the person gets it back". Remove the `todo` flags in the pull request
+// that fixes the bug.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { startSeededServer, openTable, expireSeat, settle, drive, closeAll } = require('./helpers/live');
@@ -67,7 +72,7 @@ test('exploding kittens: the player who defused a kitten leaves before putting i
     });
     assert.ok(run.moves.length > 0, 'the remaining players got the turn');
 
-    await t.test('nobody else has to put the leaver\'s kitten back', { todo: 'M1.1: the next EK player inherits the departed seat\'s kitten placement' }, () => {
+    await t.test('nobody else has to put the leaver\'s kitten back', { todo: 'known bug, not fixed yet: in Exploding Kittens the next player has to put back the kitten of the player who left (planned in the "Nothing hangs" stage of the fork\'s development plan)' }, () => {
       assert.deepEqual(placedForLeaver, [], 'seat ' + placedForLeaver.join(',') + ' was asked to place the leaver\'s kitten');
     });
   } finally {
@@ -100,7 +105,7 @@ test('exploding kittens: a player leaves right after See the Future (live server
       }
     });
 
-    await t.test('nobody else sees the cards the leaver peeked at', { todo: 'M1.1: the next EK player sees the departed seat\'s See the Future cards' }, () => {
+    await t.test('nobody else sees the cards the leaver peeked at', { todo: 'known bug, not fixed yet: in Exploding Kittens the next player sees the See the Future cards of the player who left (planned in the "Nothing hangs" stage of the fork\'s development plan)' }, () => {
       assert.deepEqual(leaks, [], 'seats shown the leaver\'s See the Future cards');
     });
   } finally {

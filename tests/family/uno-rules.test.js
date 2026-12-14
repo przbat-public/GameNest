@@ -1,18 +1,27 @@
 'use strict';
-// Ported from the review harness verify-games/uno.js, probes #3, #4, #5 and #9
-// (findings UNO-2, UNO-3 and UNO-L, plan task M1.6). Probes #1 and #2 (forgotten UNO) were fixed
-// in week 0 and are covered by tests/uno-call.test.js; #6-#8 (stacking) are house-rule choices.
+// Ported from verify-games/uno.js, a script that reproduced UNO rule bugs during the December 2026
+// code review of GameNest (the review scripts are kept outside this repository). This file covers
+// its checks 3, 4, 5 and 9, which found three bugs: you cannot draw while holding a playable card,
+// and a playable card you just drew cannot be played; an action card turned up to start the game
+// has no effect; the game never ends when the draw and discard piles are both empty.
+// Checks 1 and 2 (forgotten UNO) were fixed in the "Week 0: quick fixes" stage of the fork's
+// development plan and are covered by tests/uno-call.test.js; checks 6-8 (stacking) are
+// house-rule choices.
 //
-// The parent tests check each scene and must pass; the subtests state the correct (official)
-// behaviour and are `todo` until M1.6 lands (remove the flags in the PR that fixes it).
+// The parent tests check each scene and must pass. The subtests state the correct (official)
+// behaviour and are marked `todo`. A `todo` test describes a known bug that is not fixed yet:
+// node:test reports it when it fails, but it does not make `npm test` fail. The fix is planned in
+// the "Nothing hangs" stage of the fork's development plan (kept outside this repository), in the
+// task "UNO: drawing by choice and playing the drawn card". Remove the `todo` flags in the pull
+// request that fixes the bugs.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const uno = require('../../games/uno');
 const { withSeed } = require('./helpers/seed-random');
 
-const TODO_DRAW = 'M1.6: UNO forbids drawing with a playable card and passes the turn after a draw';
-const TODO_START = 'M1.6: an action card turned up to start the game has no effect';
-const TODO_EMPTY = 'M1.6: UNO never ends when the draw and discard piles are both empty';
+const TODO_DRAW = 'known bug, not fixed yet: UNO forbids drawing with a playable card and passes the turn after a draw (planned in the "Nothing hangs" stage of the fork\'s development plan)';
+const TODO_START = 'known bug, not fixed yet: in UNO an action card turned up to start the game has no effect (planned in the "Nothing hangs" stage of the fork\'s development plan)';
+const TODO_EMPTY = 'known bug, not fixed yet: UNO never ends when the draw and discard piles are both empty (planned in the "Nothing hangs" stage of the fork\'s development plan)';
 
 function card(color, value, suffix = 'a') {
   return { color, value, id: `${color}-${value}-${suffix}` };

@@ -7,7 +7,8 @@ const fs = require('fs');
 const crypto = require('crypto');
 const matchLib = require('./games/lib/match');
 const { applyBotFallback } = require('./games/lib/bot-fallback');
-// fork hook (see FORK.md); optional because the Android asset copy does not ship fork/
+// The one line that loads the fork's own server code (see FORK.md); optional because the copy of
+// the server files inside the Android app does not include fork/
 if (fs.existsSync(path.join(__dirname, 'fork', 'index.js'))) require('./fork');
 // Two-player board games that support a best-of-N match (room option `bestOf`)
 const MATCH_GAMES = ['chess', 'checkers', 'reversi', 'go9', 'gomoku', 'chinesechess'];
@@ -23,8 +24,8 @@ function serverT(room, key) {
   const pack = SERVER_LANGS[lang] || SERVER_LANGS.zh;
   return pack[key] || key;
 }
-// Clients send their UI language; only languages with a server pack are stored on a
-// room (anything else, including oversized strings, falls back to zh as before).
+// Clients send their interface language; only languages with a server pack are stored on a
+// room (anything else, including oversized strings, falls back to Chinese (zh) as before).
 function supportedLang(lang) {
   return typeof lang === 'string' && Object.prototype.hasOwnProperty.call(SERVER_LANGS, lang) ? lang : 'zh';
 }
@@ -35,10 +36,11 @@ function supportedLang(lang) {
 // truthdare uses, at about 95 characters each.
 const MAX_ROOM_OPTIONS_JSON = 16 * 1024;
 // Search budget overrides (bots/lib/difficulty.js, bots/chess.js) are for offline bot evaluation;
-// no client UI sets them and a large value freezes every room, so rooms keep the difficulty presets.
+// no client screen sets them and a large value freezes every room, so rooms keep the difficulty presets.
 const CLIENT_BLOCKED_OPTIONS = ['botDepth', 'botNodes'];
-// Options named *time* are seconds that games turn into timers. A day is far above any UI choice
-// (at most 300 s) and far below setTimeout's 2^31-1 ms limit, which a grace period could cross.
+// Options named *time* are seconds that games turn into timers. A day is far above any choice the
+// room screen offers (at most 300 s) and far below setTimeout's 2^31-1 ms limit, which a grace
+// period could cross.
 const MAX_TIME_OPTION_SEC = 24 * 60 * 60;
 function roomOptionError(options, key, value) {
   if (CLIENT_BLOCKED_OPTIONS.indexOf(key) !== -1) return 'invalid_option';
@@ -67,7 +69,7 @@ logStep('[android-node] server.js require: os/path/fs/crypto');
 logStep('[android-node] server.js require: startup-port');
 const { getNextPort, isRecoverablePortError } = require('./startup-port');
 
-// PORT=0 asks the OS for a free port (used by tests); unset/invalid falls back to 3000.
+// PORT=0 asks the operating system for a free port (used by tests); unset/invalid falls back to 3000.
 function parsePort(value, fallback) {
   if (value === undefined || value === '') return fallback;
   const n = Number(value);
@@ -2028,10 +2030,10 @@ function startServer(port, attempt = 0) {
   // on a different port — the platform only routes traffic to the assigned $PORT.
   const isEnvPort = 'PORT' in process.env;
   const onListening = () => {
-    // server.address().port resolves PORT=0 to the port the OS actually assigned.
+    // server.address().port resolves PORT=0 to the port the operating system actually assigned.
     activePort = (server.address() && server.address().port) || port;
     port = activePort;
-    // When spawned with an IPC channel (tests/helpers/server.js), report the real port.
+    // When spawned with an inter-process message channel (tests/helpers/server.js), report the real port.
     if (typeof process.send === 'function') {
       try { process.send({ type: 'gamenest:listening', port: activePort }); } catch (err) {}
     }

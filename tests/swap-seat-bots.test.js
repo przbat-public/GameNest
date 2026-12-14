@@ -1,8 +1,8 @@
 'use strict';
 // A bot is built for one seat (createBot(index)) and plays that seat's hand / colour.
-// The ⇅ button in the waiting room (swap_seat) moves bots to other seats, so a moved bot must
-// play for its new seat. A bot still bound to its old seat picks moves for the wrong seat:
-// its move and the fallback are refused and the game hangs on its first turn.
+// The seat swap button (⇅) in the waiting room (swap_seat) moves bots to other seats, so a
+// moved bot must play for its new seat. A bot still bound to its old seat picks moves for the
+// wrong seat: its move and the fallback are refused and the game hangs on its first turn.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { startServer, connect } = require('./helpers/server');
@@ -21,7 +21,7 @@ async function openRoom(srv, game, botCount) {
   return host;
 }
 
-// What the ⇅ button on seat `fromIndex` sends (it swaps with the next seat).
+// What the seat swap button (⇅) on seat `fromIndex` sends (it swaps with the next seat).
 async function swapSeats(host, fromIndex, toIndex) {
   host.send('swap_seat', { fromIndex, toIndex });
   return (await host.waitFor('room_update')).players;

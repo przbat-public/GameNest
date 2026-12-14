@@ -16,6 +16,8 @@ permissions:
 
 jobs:
   build:
+    # Forks must not publish releases/APKs under their own tags.
+    if: github.repository == 'absswds/GameNest'
     runs-on: ubuntu-latest
 
     steps:

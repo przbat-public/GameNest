@@ -86,3 +86,33 @@ test('Chinese words still match exactly (plus Traditional and full-width forms)'
   assert.equal(dg.handleMove({ type: 'stage_guess', text: '哆啦Ａ夢' }, st2, 1), null);
   assert.equal(dg.handleMove({ type: 'stage_guess', text: '哆啦B梦' }, st2, 2), 'dg_wrong_try_again');
 });
+
+test('custom words pasted in decomposed form (NFD) are stored composed, one blank per letter', () => {
+  const nfd = 'żółw, biały niedźwiedź'.normalize('NFD');
+  assert.deepEqual(customPool(nfd + ', żółw'), ['żółw', 'biały niedźwiedź'], 'NFC and deduplicated');
+  const st = newGame(3, { categories: ['__none__'], customWords: 'żółw'.normalize('NFD') });
+  assert.equal(st.word, 'żółw', 'the picked word is composed');
+  assert.deepEqual(maskGroups(dg.playerView(st, 1).myTask.wordMask), [4]);
+});
+
+test('every character the mask leaves visible may be left out of a guess', () => {
+  const lib = require('../games/drawguess-words');
+  const words = ['AC/DC', 'Spider–Man', 'Rock ’n’ Roll', '哆啦A梦', 'biały niedźwiedź'];
+  for (const k of Object.keys(lib)) words.push(...lib[k].words, ...(lib[k].wordsEn || []));
+  const failed = [];
+  for (const word of words) {
+    const st = stageWith(word);
+    const tokens = dg.playerView(st, 1).myTask.wordMask.split(' ');
+    const chars = Array.from(word);
+    assert.equal(tokens.length, chars.length, 'one mask token per character of ' + word);
+    // Type only the blanked characters, i.e. without any visible punctuation or word gap
+    const typed = chars.filter((ch, i) => tokens[i] === '＿').join('');
+    if (dg.handleMove({ type: 'stage_guess', text: typed }, st, 1) !== null) failed.push(word + ' <- ' + typed);
+  }
+  assert.deepEqual(failed, []);
+
+  const st = stageWith('Spider–Man'); // en dash in the word, hyphen typed
+  assert.equal(dg.handleMove({ type: 'stage_guess', text: 'spider-man' }, st, 1), null);
+  assert.equal(dg.handleMove({ type: 'stage_guess', text: 'AC/DC' }, stageWith('acdc'), 1), null);
+  assert.equal(dg.handleMove({ type: 'stage_guess', text: 'C' }, stageWith('C++'), 1), 'dg_wrong_try_again', 'symbols are not punctuation');
+});

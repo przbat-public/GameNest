@@ -1355,8 +1355,11 @@ wss.on('connection', (ws) => {
     if (type === 'join_room') {
       const { roomId, resumeToken, lang } = data || {};
       const room = typeof roomId === 'string' ? rooms.get(roomId) : null;
+      // Join errors go out before currentRoom is set: use the joining client's language
+      // (or the target room's when the client sends none).
+      const joinLang = lang ? { _lang: supportedLang(lang) } : room;
       if (!room) {
-        ws.send(JSON.stringify({ type: 'error', code: 'ROOM_NOT_FOUND', message: serverT(currentRoom, 'room_not_found') }));
+        ws.send(JSON.stringify({ type: 'error', code: 'ROOM_NOT_FOUND', message: serverT(joinLang, 'room_not_found') }));
         return;
       }
       if (currentRoom && currentRoom !== room) leaveCurrentRoom();
@@ -1425,7 +1428,7 @@ wss.on('connection', (ws) => {
       }
       // Count current human players
       if (room.players.size >= room.maxPlayers) {
-        ws.send(JSON.stringify({ type: 'error', message: serverT(currentRoom, 'room_full') }));
+        ws.send(JSON.stringify({ type: 'error', message: serverT(joinLang, 'room_full') }));
         return;
       }
       // Find next available slot
@@ -1437,7 +1440,7 @@ wss.on('connection', (ws) => {
         if (!occupied.has(i)) { idx = i; break; }
       }
       if (idx === -1) {
-        ws.send(JSON.stringify({ type: 'error', message: serverT(currentRoom, 'room_full') }));
+        ws.send(JSON.stringify({ type: 'error', message: serverT(joinLang, 'room_full') }));
         return;
       }
       room.players.set(ws, { name: `Player ${idx + 1}`, index: idx, avatar: '😊', resumeToken: crypto.randomUUID(), disconnectedAt: null });

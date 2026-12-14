@@ -14,6 +14,7 @@ const DEFAULTS = { drawTime: 90, guessTime: 45, wordChoices: 3 };
 const MIN_TURNS = 6;           // 自动轮数下一局至少画这么多回合（2 人 = 每人 3 次）
 const MAX_STROKE_PTS = 600;    // 单条 stage_stroke 的点数上限（客户端每 ~50ms 发一段，远小于此）
 const MAX_STAGE_STROKES = 6000; // 一回合画布上的笔段上限，防止恶意客户端撑爆内存/广播
+const MAX_CUSTOM_WORD_LEN = 30; // longer custom words are dropped (room for phrases like "hulajnoga elektryczna")
 
 // 每人当画家的次数 → 总回合数
 function totalRoundsFor(options, playerCount) {
@@ -35,11 +36,12 @@ function buildWordPool(options, lang) {
     const words = (useEn && cat.wordsEn && cat.wordsEn.length > 0) ? cat.wordsEn : cat.words;
     pool.push(...words);
   }
-  // 自定义词：逗号/换行/空格分隔，去重并入
+  // Custom words: separated by commas, semicolons or new lines (never spaces, so phrases like
+  // "polar bear" stay whole); whitespace inside a phrase is collapsed; deduplicated
   if (typeof options.customWords === 'string' && options.customWords.trim()) {
-    options.customWords.split(/[,，\n\s]+/).forEach(w => {
-      const t = w.trim();
-      if (t && t.length <= 12 && !pool.includes(t)) pool.push(t);
+    options.customWords.split(/[,，、;；\r\n]+/).forEach(w => {
+      const t = w.replace(/\s+/g, ' ').trim();
+      if (t && t.length <= MAX_CUSTOM_WORD_LEN && !pool.includes(t)) pool.push(t);
     });
   }
   if (pool.length === 0) {
@@ -106,10 +108,20 @@ exports.createState = () => ({
 
 // 猜词比对：全角/半角统一（NFKC）、繁体转简体、忽略大小写空格和常见标点，
 // 所以「長頸鹿」「长颈鹿」「Spider Man」「spider-man」都算对
+// Diacritics are folded too (NFD, drop combining marks, plus ł which has no decomposition), so "zolw"
+// matches "żółw"; Han characters have no decomposition and are unaffected.
 function normalizeWord(value) {
   return toSimplified(String(value || '').normalize('NFKC'))
+    .normalize('NFD').replace(/\p{M}/gu, '')
     .replace(/[\s\-_.,'"`·・!?！？。，、～~]+/g, '')
-    .toLowerCase();
+    .toLowerCase()
+    .replace(/ł/g, 'l');
+}
+
+// Guesser's hint: one blank per letter. Gaps between words (an ideographic space, which browsers do not
+// collapse like a plain space) and punctuation such as hyphens stay visible.
+function wordMask(word) {
+  return Array.from(String(word || '')).map(ch => (/\s/.test(ch) ? '\u3000' : /\p{P}/u.test(ch) ? ch : '＿')).join(' ');
 }
 
 // Seconds allowed for the current phase/step (0 = no limit). The module owns state.stepDeadline:
@@ -450,7 +462,7 @@ exports.playerView = (state, playerIndex) => {
         type: 'stage',
         canDraw: isDrawer,
         word: isDrawer ? state.word : null,
-        wordMask: isDrawer ? null : Array.from(String(state.word || '')).map(() => '＿').join(' '),
+        wordMask: isDrawer ? null : wordMask(state.word),
         strokes: state.strokes.slice(),
         correct: !!state.correct[playerIndex],
       };

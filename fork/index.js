@@ -8,9 +8,19 @@ function stamp() {
   return new Date().toISOString();
 }
 
+// Never throws: a handler that throws would turn a logged rejection into a crash, and
+// a crash into exit code 7 with no timestamped line.
 function describe(reason) {
-  if (reason instanceof Error && reason.stack) return reason.stack;
-  return typeof reason === 'string' ? reason : util.inspect(reason);
+  try {
+    if (reason instanceof Error && reason.stack) return String(reason.stack);
+    return typeof reason === 'string' ? reason : util.inspect(reason);
+  } catch (err) {
+    try {
+      return String(reason);
+    } catch (e) {
+      return '<unprintable reason>';
+    }
+  }
 }
 
 // Synchronous write: process.stderr is asynchronous for pipes on macOS, and the

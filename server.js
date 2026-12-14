@@ -7,6 +7,8 @@ const fs = require('fs');
 const crypto = require('crypto');
 const matchLib = require('./games/lib/match');
 const { applyBotFallback } = require('./games/lib/bot-fallback');
+// fork hook (see FORK.md); optional because the Android asset copy does not ship fork/
+if (fs.existsSync(path.join(__dirname, 'fork', 'index.js'))) require('./fork');
 // Two-player board games that support a best-of-N match (room option `bestOf`)
 const MATCH_GAMES = ['chess', 'checkers', 'reversi', 'go9', 'gomoku', 'chinesechess'];
 const startupLogPath = path.join(__dirname, 'android-startup.log');

@@ -186,3 +186,24 @@ test('server.js installs the fork crash hook', () => {
   assert.match(res.stdout, /still-alive/);
   assert.match(res.stderr, new RegExp(ISO_STAMP + '[^\\n]*boom-server'));
 });
+
+// android/copy-nodejs-project.ps1 and the workflow fallback copy a fixed list of
+// folders that does not include fork/; server.js must still load from such a copy.
+test('server.js still loads when fork/ is not shipped (Android asset copy)', (t) => {
+  const dir = tmpDir(t, 'gamenest-nofork-');
+  for (const file of ['server.js', 'startup-port.js']) {
+    fs.copyFileSync(path.join(REPO, file), path.join(dir, file));
+  }
+  for (const folder of ['lang', 'games', 'bots', 'public']) {
+    fs.symlinkSync(path.join(REPO, folder), path.join(dir, folder), 'junction');
+  }
+  const nodeModules = path.dirname(path.dirname(require.resolve('express/package.json')));
+  fs.symlinkSync(nodeModules, path.join(dir, 'node_modules'), 'junction');
+
+  const res = runNode(`require('./server.js');
+    console.log('loaded');
+    process.exit(0);`,
+  { cwd: dir, env: { GAMENEST_NO_AUTOSTART: '1' } });
+  assert.equal(res.status, 0, res.stderr);
+  assert.match(res.stdout, /loaded/);
+});

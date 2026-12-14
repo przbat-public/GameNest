@@ -124,10 +124,11 @@ PERF_OUT=/tmp/gn-metrics.jsonl PORT=0 "$(node -p process.execPath)" --require ./
 node tools/perf/run.js --port <port> --pid <pid> --metrics /tmp/gn-metrics.jsonl --spec uno:4x2 --duration 60
 ```
 
-Pass the PID from that first log line. If `node` is a Volta or nvm shim, `$!` is the shim's PID
-and killing it leaves the real server running, which is why the command above starts the real
-binary (`process.execPath`). Without `--metrics`, the result has no server section. Without
-`--pid`, it has no `ps` samples.
+Pass the PID from that first log line. If `node` is a version-manager shim that starts node as a
+child process (Volta does this; nvm puts the real binary on `PATH`), `$!` is the shim's PID and
+killing it leaves the real server running. That is why the command above starts the real binary
+(`process.execPath`). Without `--metrics` the result's server section is empty (`samples: 0`);
+without `--pid`, `server.ps` is empty (`{ "n": 0 }`).
 
 ## Review scenarios
 

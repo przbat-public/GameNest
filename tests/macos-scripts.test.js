@@ -32,6 +32,18 @@ function makeNodeShim(t) {
   return { dir, shim };
 }
 
+// Writes an executable stand-in for a system command into a fresh directory that
+// tests put first on PATH.
+function fakeCommands(t, commands) {
+  const dir = tmpDir(t, 'gamenest-fakebin-');
+  for (const [name, body] of Object.entries(commands)) {
+    const file = path.join(dir, name);
+    fs.writeFileSync(file, '#!/bin/sh\n' + body + '\n');
+    fs.chmodSync(file, 0o755);
+  }
+  return dir;
+}
+
 function runScript(script, args, { home, pathDir }) {
   return spawnSync('bash', [script, ...args], {
     encoding: 'utf8',
@@ -155,6 +167,105 @@ test('uninstall-launchd.sh --dry-run changes nothing', { skip: notMac }, (t) => 
   assert.equal(fs.readFileSync(plist, 'utf8'), 'keep me');
 });
 
+// Under sudo, HOME stays the user's but `id -u` is 0: the installer would leave a
+// root-owned plist and log folder in the user's Library and bootstrap into gui/0.
+test('install and uninstall refuse to run as root (sudo)', { skip: notMac }, (t) => {
+  const home = tmpDir(t, 'gamenest home ');
+  const { dir } = makeNodeShim(t);
+  const fakeRoot = fakeCommands(t, { id: 'if [ "$1" = -u ]; then echo 0; else exec /usr/bin/id "$@"; fi' });
+  const pathDir = fakeRoot + path.delimiter + dir;
+
+  for (const script of ['install-launchd.sh', 'uninstall-launchd.sh']) {
+    const res = runScript(path.join(MACOS_DIR, script), ['--dry-run'], { home, pathDir });
+    assert.notEqual(res.status, 0, `${script} as root must fail; stdout: ${res.stdout}`);
+    assert.equal(res.stdout, '', `${script} as root prints nothing on stdout`);
+    assert.match(res.stderr, /sudo/, `${script} explains why: ${res.stderr}`);
+  }
+  assert.deepEqual(fs.readdirSync(home), []);
+});
+
+// ifconfig fixtures for lan_ips/print_urls (common.sh). Internet Sharing puts the Mac's
+// hotspot on bridge100 with a physical member (en0/ap1); Virtualization.framework and
+// vmnet NAT use bridge100 too, but with vmenet members only.
+const IFCONFIG = {
+  lo: 'lo0: flags=8049<UP,LOOPBACK,RUNNING,MULTICAST> mtu 16384\n'
+    + '\tinet 127.0.0.1 netmask 0xff000000\n',
+  wifiNoIp: 'en0: flags=8863<UP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST> mtu 1500\n'
+    + '\tether f2:77:d3:bb:59:08\n'
+    + '\tstatus: active\n',
+  wifiLan: 'en0: flags=8863<UP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST> mtu 1500\n'
+    + '\tether f2:77:d3:bb:59:08\n'
+    + '\tinet 192.168.1.10 netmask 0xffffff00 broadcast 192.168.1.255\n'
+    + '\tstatus: active\n',
+  ethernetLan: 'en7: flags=8863<UP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST> mtu 1500\n'
+    + '\tinet 10.0.0.5 netmask 0xffffff00 broadcast 10.0.0.255\n'
+    + '\tstatus: active\n',
+  vpn: 'utun3: flags=8051<UP,POINTOPOINT,RUNNING,MULTICAST> mtu 1380\n'
+    + '\tinet 10.8.0.2 --> 10.8.0.1 netmask 0xffffffff\n',
+  thunderboltBridge: 'bridge0: flags=8863<UP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST> mtu 1500\n'
+    + '\tinet 169.254.10.20 netmask 0xffff0000 broadcast 169.254.255.255\n'
+    + '\tConfiguration:\n'
+    + '\t\tid 0:0:0:0:0:0 priority 0 hellotime 0 fwddelay 0\n'
+    + '\tmember: en1 flags=3<LEARNING,DISCOVER>\n'
+    + '\t        ifmaxaddr 0 port 10 priority 0 path cost 0\n'
+    + '\tmember: en2 flags=3<LEARNING,DISCOVER>\n'
+    + '\t        ifmaxaddr 0 port 11 priority 0 path cost 0\n'
+    + '\tstatus: active\n',
+  hotspot: (member) => 'bridge100: flags=8863<UP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST> mtu 1500\n'
+    + '\tether 36:0a:4e:3f:b1:64\n'
+    + '\tinet 192.168.2.1 netmask 0xffffff00 broadcast 192.168.2.255\n'
+    + '\tConfiguration:\n'
+    + '\t\tid 0:0:0:0:0:0 priority 0 hellotime 0 fwddelay 0\n'
+    + `\tmember: ${member} flags=3<LEARNING,DISCOVER>\n`
+    + '\t        ifmaxaddr 0 port 14 priority 0 path cost 0\n'
+    + '\tstatus: active\n',
+  vmNat: 'bridge101: flags=8863<UP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST> mtu 1500\n'
+    + '\tinet 192.168.64.1 netmask 0xffffff00 broadcast 192.168.64.255\n'
+    + '\tConfiguration:\n'
+    + '\t\tid 0:0:0:0:0:0 priority 0 hellotime 0 fwddelay 0\n'
+    + '\tmember: vmenet0 flags=3<LEARNING,DISCOVER>\n'
+    + '\t        ifmaxaddr 0 port 20 priority 0 path cost 0\n'
+    + '\tstatus: active\n',
+};
+
+function printUrls(t, ifconfigText) {
+  const fixture = path.join(tmpDir(t, 'gamenest ifconfig '), 'ifconfig.txt');
+  fs.writeFileSync(fixture, ifconfigText);
+  const bin = fakeCommands(t, {
+    ifconfig: `cat ${JSON.stringify(fixture)}`,
+    scutil: 'echo family-mac',
+  });
+  const res = spawnSync('bash', ['-c', 'set -euo pipefail; SCRIPT_DIR="$1"; . "$1/common.sh"; print_urls 3000', 'bash', MACOS_DIR], {
+    encoding: 'utf8',
+    timeout: 30000,
+    env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH },
+  });
+  assert.equal(res.status, 0, res.stderr);
+  const ips = [...res.stdout.matchAll(/http:\/\/(\d+\.\d+\.\d+\.\d+):3000/g)].map((m) => m[1]);
+  return { out: res.stdout, ips };
+}
+
+test('LAN URLs include the Mac\'s own hotspot (Internet Sharing bridge), not VM or VPN networks', { skip: notMac }, (t) => {
+  // The Mac is the network: Wi-Fi shared as a hotspot, nothing else connected.
+  let res = printUrls(t, IFCONFIG.lo + IFCONFIG.wifiNoIp + IFCONFIG.thunderboltBridge + IFCONFIG.hotspot('en0'));
+  assert.deepEqual(res.ips, ['192.168.2.1'], res.out);
+  assert.doesNotMatch(res.out, /no LAN address found/, res.out);
+
+  // Ethernet to the house router and a hotspot on Wi-Fi: both groups of players.
+  res = printUrls(t, IFCONFIG.lo + IFCONFIG.ethernetLan + IFCONFIG.hotspot('ap1'));
+  assert.deepEqual(res.ips, ['10.0.0.5', '192.168.2.1'], res.out);
+
+  // Home Wi-Fi plus a VPN, a VM NAT bridge and a link-local Thunderbolt Bridge.
+  res = printUrls(t, IFCONFIG.lo + IFCONFIG.wifiLan + IFCONFIG.vpn + IFCONFIG.thunderboltBridge + IFCONFIG.vmNat);
+  assert.deepEqual(res.ips, ['192.168.1.10'], res.out);
+  assert.match(res.out, /http:\/\/family-mac\.local:3000/);
+
+  // Only a VM NAT bridge: nothing players can reach, say so.
+  res = printUrls(t, IFCONFIG.lo + IFCONFIG.wifiNoIp + IFCONFIG.vmNat);
+  assert.deepEqual(res.ips, [], res.out);
+  assert.match(res.out, /http:\/\/localhost:3000 .*no LAN address found/);
+});
+
 test('fork crash hook: an uncaught exception is logged with a timestamp, then exit code 1', () => {
   // The long timer keeps the process alive, so exiting at all proves the handler exits.
   const res = runNode(`require(${JSON.stringify(path.join(REPO, 'fork'))});
@@ -175,6 +286,30 @@ test('fork crash hook: an unhandled rejection is logged and the process keeps ru
   assert.match(res.stderr, new RegExp(ISO_STAMP + '[^\\n]*boom-rejected'));
   assert.match(res.stderr, /\n\s+at /, 'stack trace is logged');
   assert.match(res.stderr, new RegExp(ISO_STAMP + '[^\\n]*plain-reason'));
+});
+
+test('fork crash hook: values that cannot be described are still logged', () => {
+  // An Error whose stack getter throws: still logged, still exit code 1 (not 7).
+  let res = runNode(`require(${JSON.stringify(path.join(REPO, 'fork'))});
+    const err = new Error('odd-stack');
+    Object.defineProperty(err, 'stack', { get() { throw new Error('stack-getter'); } });
+    setTimeout(() => { throw err; }, 10);
+    setTimeout(() => {}, 10000);`);
+  assert.equal(res.status, 1, res.stderr);
+  assert.match(res.stderr, new RegExp(ISO_STAMP + '[^\\n]*uncaughtException[^\\n]*odd-stack'));
+
+  // Rejection reasons that throw when inspected must not take the server down.
+  res = runNode(`require(${JSON.stringify(path.join(REPO, 'fork'))});
+    Promise.reject(new Proxy({}, { getPrototypeOf() { throw new Error('proto-trap'); } }));
+    const revocable = Proxy.revocable({}, {});
+    revocable.revoke();
+    Promise.reject(revocable.proxy);
+    setTimeout(() => { console.log('still-alive'); }, 200);`);
+  assert.equal(res.status, 0, res.stderr);
+  assert.match(res.stdout, /still-alive/);
+  assert.doesNotMatch(res.stderr, /uncaughtException/);
+  const logged = res.stderr.match(new RegExp(ISO_STAMP + '\\] unhandledRejection', 'g')) || [];
+  assert.equal(logged.length, 2, res.stderr);
 });
 
 test('server.js installs the fork crash hook', () => {

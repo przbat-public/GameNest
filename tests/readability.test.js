@@ -1,0 +1,119 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+
+// Text contrast checks (WCAG 2.x, 1.4.3 AA: at least 4.5:1 for normal-size text).
+const AA_NORMAL_TEXT = 4.5;
+
+const PUBLIC_DIR = path.join(__dirname, '..', 'public');
+const css = fs.readFileSync(path.join(PUBLIC_DIR, 'style.css'), 'utf8')
+  .replace(/\/\*[\s\S]*?\*\//g, '');
+const tutorialsSrc = fs.readFileSync(path.join(PUBLIC_DIR, 'js', 'tutorials.js'), 'utf8');
+
+// Custom properties declared in the plain `:root { ... }` blocks (the light theme the game page uses).
+function rootVars() {
+  const vars = {};
+  const blockRe = /(?:^|[};])\s*:root\s*\{([^}]*)\}/g;
+  let block;
+  while ((block = blockRe.exec(css))) {
+    const declRe = /(--[\w-]+)\s*:\s*([^;]+);/g;
+    let decl;
+    while ((decl = declRe.exec(block[1]))) vars[decl[1]] = decl[2].trim();
+  }
+  return vars;
+}
+
+const VARS = rootVars();
+
+function resolve(value) {
+  let v = String(value).trim();
+  for (let i = 0; i < 10; i++) {
+    const m = /^var\(\s*(--[\w-]+)\s*(?:,\s*(.+))?\)$/.exec(v);
+    if (!m) return v;
+    v = (VARS[m[1]] !== undefined ? VARS[m[1]] : m[2] || '').trim();
+  }
+  return v;
+}
+
+function parseHex(value) {
+  const hex = resolve(value);
+  let m = /^#([0-9a-f]{3})$/i.exec(hex);
+  if (m) return m[1].split('').map((c) => parseInt(c + c, 16));
+  m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (m) return [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16));
+  throw new Error('unsupported colour: ' + value + ' -> ' + hex);
+}
+
+function luminance(rgb) {
+  const lin = rgb.map((c) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+}
+
+function contrast(fg, bg) {
+  const a = luminance(parseHex(fg));
+  const b = luminance(parseHex(bg));
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+// Backgrounds that muted text is drawn on: the page (--bg), cards and panels (--surface),
+// highlighted panels (--accent-dim, e.g. Exploding Kittens "see the future", Da Vinci drawn tile),
+// plus every `background: var(--x)` that shares a style.css rule with `color: var(--text-muted)`
+// (e.g. .res-tag on --border, .room-id-badge on --bg).
+function mutedTextBackgrounds() {
+  const found = new Set(['--surface', '--bg', '--accent-dim']);
+  const ruleRe = /\{([^{}]*)\}/g;
+  let rule;
+  while ((rule = ruleRe.exec(css))) {
+    const body = rule[1];
+    if (!/(?:^|[;\s])color\s*:\s*var\(--text-muted\)/.test(body)) continue;
+    const bg = /background(?:-color)?\s*:\s*var\((--[\w-]+)\)/.exec(body);
+    if (bg) found.add(bg[1]);
+  }
+  return Array.from(found);
+}
+
+test('style.css: --text-muted reaches WCAG AA contrast on every background it is used on', () => {
+  assert.ok(VARS['--text-muted'], '--text-muted is defined in :root');
+  const backgrounds = mutedTextBackgrounds();
+  assert.ok(backgrounds.includes('--border'), 'found .res-tag (muted text on --border)');
+  const failures = backgrounds
+    .map((bg) => ({ bg, colour: VARS[bg], ratio: contrast('var(--text-muted)', 'var(' + bg + ')') }))
+    .filter((r) => r.ratio < AA_NORMAL_TEXT)
+    .map((r) => r.bg + ' ' + r.colour + ': ' + r.ratio.toFixed(2) + ':1');
+  assert.deepEqual(failures, [], '--text-muted ' + VARS['--text-muted'] + ' is below ' + AA_NORMAL_TEXT + ':1 on');
+});
+
+function tutorialStyles() {
+  const card = /var html = '<div style="([^"]*)">'/.exec(tutorialsSrc);
+  const body = /style="([^"]*)">'\s*\+\s*s\.p\s*\+/.exec(tutorialsSrc);
+  assert.ok(card, 'tutorial card markup found in tutorials.js');
+  assert.ok(body, 'tutorial section body markup found in tutorials.js');
+  const prop = (style, name) => {
+    const m = new RegExp('(?:^|;)\\s*' + name + '\\s*:\\s*([^;]+)').exec(style);
+    return m ? m[1].trim() : null;
+  };
+  return {
+    background: prop(card[1], 'background'),
+    color: prop(body[1], 'color'),
+    fontSize: prop(body[1], 'font-size'),
+  };
+}
+
+test('tutorials: section body text reaches WCAG AA contrast on the tutorial card', () => {
+  const s = tutorialStyles();
+  const ratio = contrast(s.color, s.background);
+  assert.ok(ratio >= AA_NORMAL_TEXT,
+    'tutorial body ' + s.color + ' (' + resolve(s.color) + ') on ' + s.background + ' (' + resolve(s.background) + ') is ' +
+    ratio.toFixed(2) + ':1, need ' + AA_NORMAL_TEXT + ':1');
+});
+
+test('tutorials: section body text is larger than the old 14px', () => {
+  const s = tutorialStyles();
+  const px = /^(\d+(?:\.\d+)?)px$/.exec(s.fontSize || '');
+  assert.ok(px, 'tutorial body font-size is set in px, got ' + s.fontSize);
+  assert.ok(Number(px[1]) >= 15, 'tutorial body font-size is ' + s.fontSize + ', want at least 15px');
+});

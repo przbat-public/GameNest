@@ -995,7 +995,7 @@
       var s = t.sections[i];
       html += '<div style="margin-bottom:14px;">';
       html += '<div style="font-size:15px;font-weight:700;margin-bottom:4px;">' + s.h + '</div>';
-      html += '<div style="font-size:14px;color:var(--text-muted);line-height:1.6;">' + s.p + '</div>';
+      html += '<div style="font-size:15px;color:var(--ge-ink-soft);line-height:1.6;">' + s.p + '</div>';
       html += '</div>';
     }
 

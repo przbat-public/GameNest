@@ -38,7 +38,7 @@
     '.ld-bid-x { font-size:20px; font-weight:700; color:var(--text-muted, #94a3b8); }',
     '.ld-bid-by { font-size:13px; color:var(--text-muted, #94a3b8); text-align:center; }',
     '.ld-history { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; }',
-    '.ld-hist-chip { display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:999px; font-size:11px; background:rgba(15,23,42,0.55); border:1px solid rgba(148,163,184,0.2); color:var(--text-muted, #cbd5e1); }',
+    '.ld-hist-chip { display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:999px; font-size:11px; background:rgba(15,23,42,0.55); border:1px solid rgba(148,163,184,0.2); color:#cbd5e1; }',
     '.ld-die { display:inline-grid; grid-template-columns:repeat(3, 1fr); grid-template-rows:repeat(3, 1fr); gap:2px; padding:5px; width:42px; height:42px; border-radius:9px; background:#f8fafc; border:2px solid #cbd5e1; box-sizing:border-box; box-shadow:0 2px 6px rgba(0,0,0,0.28); flex-shrink:0; }',
     '.ld-die--lg { width:48px; height:48px; padding:6px; border-radius:10px; }',
     '.ld-die--sm { width:30px; height:30px; padding:3px; border-radius:6px; gap:1px; }',

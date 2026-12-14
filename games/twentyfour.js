@@ -2,7 +2,7 @@
 // 24 Game — all players race simultaneously, multiple rounds, final ranking
 
 exports.name = 'twentyfour';
-exports.maxPlayers = 99;
+exports.maxPlayers = 6;
 exports.minPlayers = 1;
 
 // Pre-shuffled pool of all solvable 4-number combinations (1-13, sorted key, deduplicated).

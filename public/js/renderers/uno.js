@@ -514,7 +514,8 @@
         stackHint.style.display = drawStack > 0 ? '' : 'none';
       }
 
-      if (hand && hand.length === 1) {
+      // UNO is called before (or with) the play down to one card
+      if (hand && (hand.length === 1 || hand.length === 2)) {
         unoBtn.style.display = '';
         if (unoCalled) {
           unoBtn.className = 'btn btn-sm';
@@ -524,6 +525,9 @@
           unoBtn.textContent = 'UNO ✅';
         } else {
           unoBtn.className = 'btn btn-sm uno-btn-warn';
+          unoBtn.style.background = '';
+          unoBtn.style.color = '';
+          unoBtn.style.border = '';
           unoBtn.textContent = 'UNO!';
         }
       } else {

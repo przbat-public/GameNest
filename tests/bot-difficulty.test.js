@@ -289,3 +289,17 @@ test('getDepth: honours positive integer botDepth and ignores invalid values', (
     assert.equal(getDepth({ _options: { difficulty: 'easy', botDepth: bad } }, map), 2);
   }
 });
+
+test('getDifficulty: an unknown difficulty plays as normal', () => {
+  const { getDifficulty, getDepth } = require('../bots/lib/difficulty');
+  const map = { easy: 2, normal: 4, hard: 8 };
+  for (const d of ['easy', 'normal', 'hard', 'random']) {
+    assert.equal(getDifficulty({ _options: { difficulty: d } }), d);
+  }
+  // Inherited names used to index Object.prototype in the depth tables: getDepth returned a
+  // function, and a NaN depth made connect4's minimax search the whole game tree.
+  for (const bad of ['constructor', 'toString', 'valueOf', '__proto__', 'hasOwnProperty', 'medium', ['hard'], 42, null]) {
+    assert.equal(getDifficulty({ _options: { difficulty: bad } }), 'normal', String(bad));
+    assert.equal(getDepth({ _options: { difficulty: bad } }, map), 4, String(bad));
+  }
+});

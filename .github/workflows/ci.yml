@@ -29,6 +29,13 @@ jobs:
           node-version: ${{ matrix.node-version }}
           cache: npm
 
+      - name: Lockfiles use the public npm registry
+        run: |
+          if grep -n 'registry.npmmirror.com' package-lock.json mcp/package-lock.json; then
+            echo "::error::lockfile points at registry.npmmirror.com; npm >= 12 refuses it (EALLOWREMOTE)"
+            exit 1
+          fi
+
       - name: Install dependencies
         run: npm ci
 

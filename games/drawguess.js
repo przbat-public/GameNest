@@ -14,6 +14,16 @@ const DEFAULTS = { drawTime: 90, guessTime: 45, wordChoices: 3 };
 const MIN_TURNS = 6;           // 自动轮数下一局至少画这么多回合（2 人 = 每人 3 次）
 const MAX_STROKE_PTS = 600;    // 单条 stage_stroke 的点数上限（客户端每 ~50ms 发一段，远小于此）
 const MAX_STAGE_STROKES = 6000; // 一回合画布上的笔段上限，防止恶意客户端撑爆内存/广播
+const MAX_CUSTOM_WORD_LEN = 30; // longer custom words are dropped (room for phrases like "hulajnoga elektryczna")
+// Character classes are explicit ranges, not \p{...}: GameNest's Android build runs Node without the
+// full ICU library (International Components for Unicode), and that Node rejects Unicode property
+// escapes when this file loads (see bots/undercover.js).
+// Han ideographs: CJK (Chinese, Japanese, Korean) unified ideographs and their extensions, radicals,
+// compatibility ideographs; roughly what \p{Script=Han} matches.
+const HAN_CHARS = '\u2E80-\u2E99\u2E9B-\u2EF3\u2F00-\u2FD5\u3005\u3007\u3021-\u3029\u3038-\u303B' +
+  '\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFA6D\uFA70-\uFAD9\u{20000}-\u{2A6DF}\u{2A700}-\u{2EE5F}' +
+  '\u{2F800}-\u{2FA1F}\u{30000}-\u{323AF}';
+const CUSTOM_WORD_SEP_RE = new RegExp('[,，、;；\\r\\n]+|(?<=[' + HAN_CHARS + '])\\s+(?=[' + HAN_CHARS + '])', 'u');
 
 // 每人当画家的次数 → 总回合数
 function totalRoundsFor(options, playerCount) {
@@ -35,11 +45,13 @@ function buildWordPool(options, lang) {
     const words = (useEn && cat.wordsEn && cat.wordsEn.length > 0) ? cat.wordsEn : cat.words;
     pool.push(...words);
   }
-  // 自定义词：逗号/换行/空格分隔，去重并入
+  // Custom words: separated by commas, semicolons or new lines, so phrases like "polar bear" stay
+  // whole. Whitespace between two Han characters still separates (「螺蛳粉 显眼包」 is two words, as
+  // before). Whitespace inside a phrase is collapsed; duplicates are dropped.
   if (typeof options.customWords === 'string' && options.customWords.trim()) {
-    options.customWords.split(/[,，\n\s]+/).forEach(w => {
-      const t = w.trim();
-      if (t && t.length <= 12 && !pool.includes(t)) pool.push(t);
+    options.customWords.split(CUSTOM_WORD_SEP_RE).forEach(w => {
+      const t = w.normalize('NFC').replace(/\s+/g, ' ').trim();
+      if (t && t.length <= MAX_CUSTOM_WORD_LEN && !pool.includes(t)) pool.push(t);
     });
   }
   if (pool.length === 0) {
@@ -106,10 +118,39 @@ exports.createState = () => ({
 
 // 猜词比对：全角/半角统一（NFKC）、繁体转简体、忽略大小写空格和常见标点，
 // 所以「長頸鹿」「长颈鹿」「Spider Man」「spider-man」都算对
+// Diacritics are folded too (normalize('NFD') splits a letter into its base letter and combining
+// marks, then the marks are dropped), so "zolw" matches "żółw"; Han characters have no decomposition
+// and are unaffected. Without the full ICU library normalize() does nothing, so the common Latin
+// letters (all of Polish, including ł, which has no decomposition) are also folded from a table.
+// Punctuation (Latin, general, CJK and full-width punctuation: roughly what \p{P} matches, plus
+// the characters ` and ~): a guess may leave it out and the guesser's mask shows it, so "AC/DC"
+// accepts "acdc" and an en dash accepts a hyphen.
+const PUNCT_CHARS = '!"#%&\'()*,\\-./:;?@\\[\\\\\\]_{}`~～\u00A1\u00A7\u00AB\u00B6\u00B7\u00BB\u00BF\u037E\u0387' +
+  '\u2010-\u2027\u2030-\u2043\u2045-\u2051\u2053-\u205E\u207D\u207E\u208D\u208E\u2329\u232A' +
+  '\u2E00-\u2E2E\u2E30-\u2E5D\u3001-\u3003\u3008-\u3011\u3014-\u301F\u3030\u303D\u30A0\u30FB' +
+  '\uFE10-\uFE19\uFE30-\uFE52\uFE54-\uFE61\uFE63\uFE68\uFE6A\uFE6B' +
+  '\uFF01-\uFF03\uFF05-\uFF0A\uFF0C-\uFF0F\uFF1A\uFF1B\uFF1F\uFF20\uFF3B-\uFF3D\uFF3F\uFF5B\uFF5D\uFF5F-\uFF65';
+const PUNCT_RE = new RegExp('[' + PUNCT_CHARS + ']', 'u');
+const SPACE_OR_PUNCT_RE = new RegExp('[\\s' + PUNCT_CHARS + ']+', 'gu');
+const COMBINING_MARKS_RE = /[\u0300-\u036F\u1AB0-\u1AFF\u1DC0-\u1DFF\u20D0-\u20FF\uFE20-\uFE2F]/g;
+const LATIN_FOLD = {
+  ą: 'a', ć: 'c', ę: 'e', ł: 'l', ń: 'n', ó: 'o', ś: 's', ź: 'z', ż: 'z',
+  á: 'a', à: 'a', â: 'a', ä: 'a', ã: 'a', å: 'a', é: 'e', è: 'e', ê: 'e', ë: 'e', í: 'i', ì: 'i', î: 'i', ï: 'i',
+  ò: 'o', ô: 'o', ö: 'o', õ: 'o', ú: 'u', ù: 'u', û: 'u', ü: 'u', ç: 'c', ñ: 'n', ý: 'y', ÿ: 'y',
+};
+const LATIN_FOLD_RE = new RegExp('[' + Object.keys(LATIN_FOLD).join('') + ']', 'g');
 function normalizeWord(value) {
   return toSimplified(String(value || '').normalize('NFKC'))
-    .replace(/[\s\-_.,'"`·・!?！？。，、～~]+/g, '')
-    .toLowerCase();
+    .normalize('NFD').replace(COMBINING_MARKS_RE, '')
+    .replace(SPACE_OR_PUNCT_RE, '')
+    .toLowerCase()
+    .replace(LATIN_FOLD_RE, ch => LATIN_FOLD[ch]);
+}
+
+// Guesser's hint: one blank per letter. Gaps between words (an ideographic space, which browsers do not
+// collapse like a plain space) and punctuation such as hyphens stay visible.
+function wordMask(word) {
+  return Array.from(String(word || '')).map(ch => (/\s/.test(ch) ? '\u3000' : PUNCT_RE.test(ch) ? ch : '＿')).join(' ');
 }
 
 // Seconds allowed for the current phase/step (0 = no limit). The module owns state.stepDeadline:
@@ -450,7 +491,7 @@ exports.playerView = (state, playerIndex) => {
         type: 'stage',
         canDraw: isDrawer,
         word: isDrawer ? state.word : null,
-        wordMask: isDrawer ? null : Array.from(String(state.word || '')).map(() => '＿').join(' '),
+        wordMask: isDrawer ? null : wordMask(state.word),
         strokes: state.strokes.slice(),
         correct: !!state.correct[playerIndex],
       };

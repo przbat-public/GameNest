@@ -19,6 +19,8 @@ module.exports = {
   'game_started_no_swap': 'Game already started, cannot swap seats',
   'host_only_settings': 'Only the host can change settings',
   'game_started_no_settings': 'Game already started, cannot change settings',
+  'invalid_option': 'Invalid setting value',
+  'options_too_large': 'Room settings are too long, please shorten them',
   'host_only_restart': 'Only the host can restart the game',
   'game_not_playing': 'The game has not started',
   'host_only_return_midgame': 'Only the host can return to the room during a game',

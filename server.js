@@ -7,6 +7,9 @@ const fs = require('fs');
 const crypto = require('crypto');
 const matchLib = require('./games/lib/match');
 const { applyBotFallback } = require('./games/lib/bot-fallback');
+// The one line that loads the fork's own server code (see FORK.md); optional because the copy of
+// the server files inside the Android app does not include fork/
+if (fs.existsSync(path.join(__dirname, 'fork', 'index.js'))) require('./fork');
 // Two-player board games that support a best-of-N match (room option `bestOf`)
 const MATCH_GAMES = ['chess', 'checkers', 'reversi', 'go9', 'gomoku', 'chinesechess'];
 const startupLogPath = path.join(__dirname, 'android-startup.log');
@@ -20,6 +23,35 @@ function serverT(room, key) {
   const lang = (room && room._lang) || 'zh';
   const pack = SERVER_LANGS[lang] || SERVER_LANGS.zh;
   return pack[key] || key;
+}
+// Clients send their interface language; only languages with a server pack are stored on a
+// room (anything else, including oversized strings, falls back to Chinese (zh) as before).
+function supportedLang(lang) {
+  return typeof lang === 'string' && Object.prototype.hasOwnProperty.call(SERVER_LANGS, lang) ? lang : 'zh';
+}
+// Room options come from the host's client and are copied into every game state and room_update,
+// so set_option refuses values that could freeze the server, flood the room or break timers.
+// roomOptionError() returns the server string key for a refused option, or null.
+// All options of a room together, as JSON. 16 KB leaves room for the 80 truths and 80 dares
+// truthdare uses, at about 95 characters each.
+const MAX_ROOM_OPTIONS_JSON = 16 * 1024;
+// Search budget overrides (bots/lib/difficulty.js, bots/chess.js) are for offline bot evaluation;
+// no client screen sets them and a large value freezes every room, so rooms keep the difficulty presets.
+const CLIENT_BLOCKED_OPTIONS = ['botDepth', 'botNodes'];
+// Options named *time* are seconds that games turn into timers. A day is far above any choice the
+// room screen offers (at most 300 s) and far below setTimeout's 2^31-1 ms limit, which a grace
+// period could cross.
+const MAX_TIME_OPTION_SEC = 24 * 60 * 60;
+function roomOptionError(options, key, value) {
+  if (CLIENT_BLOCKED_OPTIONS.indexOf(key) !== -1) return 'invalid_option';
+  if (typeof value === 'number' && !Number.isFinite(value)) return 'invalid_option';
+  if (/time/i.test(key)) {
+    const sec = typeof value === 'number' || typeof value === 'string' ? Number(value) : NaN;
+    if (!(sec >= 0 && sec <= MAX_TIME_OPTION_SEC)) return 'invalid_option';
+  }
+  let size;
+  try { size = JSON.stringify({ ...options, [key]: value }).length; } catch (e) { return 'invalid_option'; }
+  return size > MAX_ROOM_OPTIONS_JSON ? 'options_too_large' : null;
 }
 // Startup trace is only for Android crash triage (nodejs-mobile reports platform 'android');
 // elsewhere it would append ~70 sync writes per start. GAMENEST_STARTUP_LOG=1 forces it on.
@@ -37,7 +69,13 @@ logStep('[android-node] server.js require: os/path/fs/crypto');
 logStep('[android-node] server.js require: startup-port');
 const { getNextPort, isRecoverablePortError } = require('./startup-port');
 
-const PORT = parseInt(process.env.PORT) || 3000;
+// PORT=0 asks the operating system for a free port (used by tests); unset/invalid falls back to 3000.
+function parsePort(value, fallback) {
+  if (value === undefined || value === '') return fallback;
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 0 && n <= 65535 ? n : fallback;
+}
+const PORT = parsePort(process.env.PORT, 3000);
 const MAX_PORT_RETRIES = 5;
 // Reconnect grace: 2 minutes mid-game, 5 minutes in the waiting room / after the game.
 function disconnectGraceMs(room) {
@@ -569,14 +607,9 @@ function ensureMatch(room, fresh) {
 function swapMatchSeats(room) {
   for (const info of room.players.values()) info.index = 1 - info.index;
   if (room.bots && room.bots.size) {
-    const botMod = botRegistry[room.game];
     const old = Array.from(room.bots);
     room.bots = new Map();
-    for (const [idx, bot] of old) {
-      const nb = botMod ? botMod.createBot(1 - idx) : bot;
-      nb.name = bot.name;
-      room.bots.set(1 - idx, nb);
-    }
+    for (const [idx, bot] of old) room.bots.set(1 - idx, botForSeat(room, bot, 1 - idx));
   }
   room.readyPlayers = new Set(Array.from(room.readyPlayers, i => 1 - i));
   room.match.wins.reverse();
@@ -1085,6 +1118,14 @@ function isGameOver(state) {
   return state.phase === 'over' || state.phase === 'finished' || state.phase === 'gameover' || state.gameOver === true;
 }
 
+// Bots remember their seat from createBot(): a bot moved to another seat is rebuilt for it.
+function botForSeat(room, bot, index) {
+  const botMod = botRegistry[room.game];
+  const nb = botMod ? botMod.createBot(index) : bot;
+  nb.name = bot.name;
+  return nb;
+}
+
 // initGame(state, n) assumes seats 0..n-1. remove_bot/kick/leave leave gaps, so close them
 // (humans and bots keep their relative order) before a game starts.
 function compactSeats(room) {
@@ -1180,13 +1221,13 @@ wss.on('connection', (ws) => {
     if (type === 'create_room') {
       const { game, lang } = data || {};
       if (typeof game !== 'string' || !gameRegistry[game]) {
-        ws.send(JSON.stringify({ type: 'error', message: serverT(currentRoom, 'invalid_game_type') }));
+        ws.send(JSON.stringify({ type: 'error', message: serverT(lang ? { _lang: supportedLang(lang) } : currentRoom, 'invalid_game_type') }));
         return;
       }
       if (currentRoom) leaveCurrentRoom();
-      const result = createRoom(ws, game, typeof lang === 'string' && lang ? lang : 'zh');
+      const result = createRoom(ws, game, supportedLang(lang));
       if (!result) {
-        ws.send(JSON.stringify({ type: 'error', message: serverT(currentRoom, 'create_room_failed') }));
+        ws.send(JSON.stringify({ type: 'error', message: serverT(lang ? { _lang: supportedLang(lang) } : currentRoom, 'create_room_failed') }));
         return;
       }
       currentRoomId = result.roomId;
@@ -1313,8 +1354,11 @@ wss.on('connection', (ws) => {
     if (type === 'join_room') {
       const { roomId, resumeToken, lang } = data || {};
       const room = typeof roomId === 'string' ? rooms.get(roomId) : null;
+      // Join errors go out before currentRoom is set: use the joining client's language
+      // (or the target room's when the client sends none).
+      const joinLang = lang ? { _lang: supportedLang(lang) } : room;
       if (!room) {
-        ws.send(JSON.stringify({ type: 'error', code: 'ROOM_NOT_FOUND', message: serverT(currentRoom, 'room_not_found') }));
+        ws.send(JSON.stringify({ type: 'error', code: 'ROOM_NOT_FOUND', message: serverT(joinLang, 'room_not_found') }));
         return;
       }
       if (currentRoom && currentRoom !== room) leaveCurrentRoom();
@@ -1383,7 +1427,7 @@ wss.on('connection', (ws) => {
       }
       // Count current human players
       if (room.players.size >= room.maxPlayers) {
-        ws.send(JSON.stringify({ type: 'error', message: serverT(currentRoom, 'room_full') }));
+        ws.send(JSON.stringify({ type: 'error', message: serverT(joinLang, 'room_full') }));
         return;
       }
       // Find next available slot
@@ -1395,7 +1439,7 @@ wss.on('connection', (ws) => {
         if (!occupied.has(i)) { idx = i; break; }
       }
       if (idx === -1) {
-        ws.send(JSON.stringify({ type: 'error', message: serverT(currentRoom, 'room_full') }));
+        ws.send(JSON.stringify({ type: 'error', message: serverT(joinLang, 'room_full') }));
         return;
       }
       room.players.set(ws, { name: `Player ${idx + 1}`, index: idx, avatar: '😊', resumeToken: crypto.randomUUID(), disconnectedAt: null });
@@ -1530,18 +1574,19 @@ wss.on('connection', (ws) => {
 
       // Swap bot indices —— 两个 bot 相邻对换时,顺序 delete/set 会把刚放好的那个删掉,
       // 直接把两个 key 值互换;单边有 bot 时移动,无 bot 则不动作。
+      // A moved bot is rebuilt for its new seat, or it keeps playing its old seat's hand.
       if (currentRoom.bots) {
         const fromBot = currentRoom.bots.get(fromIndex);
         const toBot = currentRoom.bots.get(toIndex);
         if (fromBot && toBot) {
-          currentRoom.bots.set(toIndex, fromBot);
-          currentRoom.bots.set(fromIndex, toBot);
+          currentRoom.bots.set(toIndex, botForSeat(currentRoom, fromBot, toIndex));
+          currentRoom.bots.set(fromIndex, botForSeat(currentRoom, toBot, fromIndex));
         } else if (fromBot) {
           currentRoom.bots.delete(fromIndex);
-          currentRoom.bots.set(toIndex, fromBot);
+          currentRoom.bots.set(toIndex, botForSeat(currentRoom, fromBot, toIndex));
         } else if (toBot) {
           currentRoom.bots.delete(toIndex);
-          currentRoom.bots.set(fromIndex, toBot);
+          currentRoom.bots.set(fromIndex, botForSeat(currentRoom, toBot, fromIndex));
         }
       }
 
@@ -1590,6 +1635,19 @@ wss.on('connection', (ws) => {
       }
       const { key, value } = data || {};
       if (typeof key !== 'string' || !key || key === '__proto__' || key === 'constructor' || key === 'prototype') return;
+      const optionError = roomOptionError(currentRoom.options, key, value);
+      if (optionError) {
+        ws.send(JSON.stringify({ type: 'error', message: serverT(currentRoom, optionError) }));
+        // The host's client already shows the value it sent: resend the unchanged options to it alone
+        ws.send(JSON.stringify({
+          type: 'room_update',
+          phase: currentRoom.phase,
+          players: roomPlayersList(currentRoom),
+          options: currentRoom.options,
+          isPrivate: !!currentRoom.isPrivate,
+        }));
+        return;
+      }
       currentRoom.options[key] = value;
       if (key === 'isPrivate') currentRoom.isPrivate = !!value;
       broadcastRoom(currentRoom, {
@@ -1972,7 +2030,13 @@ function startServer(port, attempt = 0) {
   // on a different port — the platform only routes traffic to the assigned $PORT.
   const isEnvPort = 'PORT' in process.env;
   const onListening = () => {
-    activePort = port;
+    // server.address().port resolves PORT=0 to the port the operating system actually assigned.
+    activePort = (server.address() && server.address().port) || port;
+    port = activePort;
+    // When spawned with an inter-process message channel (tests/helpers/server.js), report the real port.
+    if (typeof process.send === 'function') {
+      try { process.send({ type: 'gamenest:listening', port: activePort }); } catch (err) {}
+    }
     const lanIPs = getShareableLanIPs();
 
     console.log('');
@@ -2013,6 +2077,12 @@ function startServer(port, attempt = 0) {
   server.listen(port, '0.0.0.0');
 }
 
-startServer(PORT);
+// Test seam: GAMENEST_NO_AUTOSTART=1 lets a test require() this module and call
+// startServer itself. desktop-entry.js and android/main.js rely on require() starting it.
+if (process.env.GAMENEST_NO_AUTOSTART !== '1') startServer(PORT);
+// Test servers spawned by tests/helpers/server.js exit when the test process goes away.
+if (process.env.GAMENEST_EXIT_ON_DISCONNECT === '1' && typeof process.send === 'function') {
+  process.on('disconnect', () => process.exit(0));
+}
 
-module.exports = { server, getActivePort: () => activePort };
+module.exports = { server, startServer, getActivePort: () => activePort };

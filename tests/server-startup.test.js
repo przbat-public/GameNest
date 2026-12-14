@@ -6,7 +6,7 @@ const root = path.join(__dirname, '..');
 
 test('server removes stale listening callback before retrying a new port', () => {
   const js = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
-  const match = js.match(/function startServer\(port, attempt = 0\) \{[\s\S]*?\r?\n\}\r?\n\r?\nstartServer\(PORT\);/);
+  const match = js.match(/function startServer\(port, attempt = 0\) \{[\s\S]*?\r?\n\}\r?\n\r?\n(?:\/\/[^\n]*\r?\n)*if \(process\.env\.GAMENEST_NO_AUTOSTART !== '1'\) startServer\(PORT\);/);
   assert.ok(match, 'startServer block should be found');
   const block = match[0];
   assert.ok(

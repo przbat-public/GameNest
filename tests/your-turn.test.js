@@ -1,11 +1,12 @@
 // game_state 里每个客户端的 yourTurn 标记，以及 /api/share-url。
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { spawn } = require('node:child_process');
 const http = require('node:http');
 const WebSocket = require('ws');
 
-const PORT = 3191;
+const { startServer: startTestServer } = require('./helpers/server');
+
+let PORT = 0; // assigned per server by tests/helpers/server.js (PORT=0, free port)
 const delay = ms => new Promise(r => setTimeout(r, ms));
 
 function getJson(path) {
@@ -19,21 +20,10 @@ function getJson(path) {
 }
 
 test('yourTurn in game_started and /api/share-url', async () => {
-  const srv = spawn(process.execPath, ['server.js'], {
-    env: { ...process.env, PORT: String(PORT) },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  let err = '';
-  srv.stderr.on('data', d => { err += d; });
+  const testServer = await startTestServer();
+  PORT = testServer.port;
+  const srv = testServer.child;
   try {
-    await new Promise((res, rej) => {
-      const t = setInterval(() => {
-        const w = new WebSocket(`ws://127.0.0.1:${PORT}`);
-        w.on('open', () => { w.close(); clearInterval(t); res(); });
-        w.on('error', () => {});
-      }, 150);
-      setTimeout(() => rej(new Error('server not listening: ' + err.slice(-200))), 8000);
-    });
 
     const msgs = [];
     const ws = new WebSocket(`ws://127.0.0.1:${PORT}`);

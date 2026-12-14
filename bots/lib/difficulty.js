@@ -1,8 +1,13 @@
 // bots/lib/difficulty.js
 // Read difficulty option from state and map to depth or heuristic behavior.
 
+// The tiers bots know. Anything else plays as normal: the option comes from the room host, and a
+// name such as 'constructor' would index Object.prototype in the bots' depth tables.
+const DIFFICULTIES = ['easy', 'normal', 'hard', 'random'];
+
 function getDifficulty(state) {
-  return (state && state._options && state._options.difficulty) || 'normal';
+  const d = state && state._options && state._options.difficulty;
+  return DIFFICULTIES.indexOf(d) !== -1 ? d : 'normal';
 }
 
 function getDepth(state, depthMap) {

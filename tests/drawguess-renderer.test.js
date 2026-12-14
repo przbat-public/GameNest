@@ -334,3 +334,56 @@ test('drawguess stage: a tap draws a dot', () => {
   assert.equal(sent[0].stroke.pts.length, 2);
   assert.equal(dg.handleMove(sent[0], st, 0), null, 'server accepts it');
 });
+
+// ---- Long words: custom phrases (up to 30 characters) and the built-in English idioms ----
+
+function allWords() {
+  const lib = require('../games/drawguess-words');
+  const words = ['Pałac Kultury i Nauki', 'konstantynopolitańczyk', 'z'.repeat(30)]; // 30 = longest custom word kept
+  for (const k of Object.keys(lib)) words.push(...lib[k].words, ...(lib[k].wordsEn || []));
+  return words;
+}
+function tooLongFor(input) {
+  assert.equal(typeof input.maxLength, 'number');
+  return allWords().filter((w) => w.length > input.maxLength); // maxlength counts UTF-16 code units, like String.length
+}
+
+test('drawguess stage: the guess input takes every word the server can pick, and a long phrase is guessed', () => {
+  const st = dg.createState();
+  st._options = { mode: 'stage', wordChoices: 1, categories: ['__none__'], customWords: 'Pałac Kultury i Nauki' };
+  dg.initGame(st, 3);
+  assert.equal(st.word, 'Pałac Kultury i Nauki');
+  const bob = setup();
+  bob.render(viewFor(st, 1));
+  const input = bob.container.querySelector('input');
+  assert.deepEqual(tooLongFor(input), []);
+  input.value = 'Pałac Kultury i Nauki'.slice(0, input.maxLength); // a browser stops typing at maxlength
+  input.onkeydown({ key: 'Enter' });
+  assert.equal(dg.handleMove(bob.moves[0], st, 1), null);
+});
+
+test('drawguess whisper: the guess input takes every word the server can pick', () => {
+  const st = dg.createState();
+  st._options = { mode: 'whisper', wordChoices: 1 };
+  dg.initGame(st, 3);
+  const drawer = st.chain[0].playerIndex, guesser = st.chain[1].playerIndex;
+  assert.equal(dg.handleMove({ type: 'submit', content: [stroke(1)] }, st, drawer), null);
+  const ui = setup();
+  ui.render(viewFor(st, guesser));
+  assert.deepEqual(tooLongFor(ui.container.querySelector('input')), []);
+});
+
+test('drawguess stage: the word choice counts letters without spaces, like the side card', () => {
+  const st = dg.createState();
+  st._options = { mode: 'stage', wordChoices: 2, categories: ['__none__'], customWords: 'biały niedźwiedź, Ice Cream' };
+  dg.initGame(st, 3);
+  assert.equal(st.phase, 'choosing');
+  const ann = setup();
+  ann.render(viewFor(st, st.drawerIndex));
+  const counts = ann.container.querySelectorAll('.dg-pick').map((b) => b.textContent);
+  assert.deepEqual(counts.sort(), ['Ice Cream8dg_side_chars', 'biały niedźwiedź15dg_side_chars']);
+
+  assert.equal(dg.handleMove({ type: 'choose_word', index: st.wordOptions.indexOf('biały niedźwiedź') }, st, st.drawerIndex), null);
+  ann.render(viewFor(st, st.drawerIndex));
+  assert.match(ann.container.querySelector('#dg-left').textContent, /15dg_side_chars/);
+});

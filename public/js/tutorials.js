@@ -59,7 +59,7 @@
         { h: '抽牌', p: '只有手中没有任何可出的牌时才能抽牌，否则提示「有可出的牌」。抽 1 张后回合结束，抽到的牌不能立刻打出。' },
         { h: '功能牌', p: '跳过：下一位玩家被跳过。反转：改变出牌方向，两人时相当于跳过。+2：给下家累加 2 张罚抽，可以叠加；有叠加时，只能出 +2 或 +4 接上，否则必须抽走全部累计的牌。' },
         { h: '+4 与质疑', p: '打出 +4 后，目标玩家要选择：接受（抽 4 张并被跳过）或质疑。质疑时看出牌者打出 +4 之前，手里是否还有与当时颜色相同的牌。有，质疑成功，出牌者抽 4 张，质疑者接着出牌；没有，质疑失败，质疑者抽 6 张并被跳过。' },
-        { h: '喊 UNO', p: '你在手牌剩两张、准备打出倒数第二张后只剩一张时，必须在自己的回合里点击「UNO」。如果最后一张牌打出时尚未喊 UNO，立即判负，下一位玩家获胜。' },
+        { h: '喊 UNO', p: '你在手牌剩两张、准备打出倒数第二张后只剩一张时，必须在自己的回合里点击「UNO」。如果打到只剩一张牌时还没喊 UNO，要罚抽 2 张牌，游戏继续。' },
         { h: '牌堆耗尽', p: '抽牌堆用完时，弃牌堆（保留最上面的一张）会重新洗牌作为抽牌堆。' },
         { h: '房间规则选项', p: '房主可调整两项房规：「叠加 +2/+4」默认开启，关闭后遇到罚抽时只能摸牌不能叠加；「7 换牌 · 0 传牌」默认关闭，开启后打出 7（非最后一张）需选一名对手交换手牌，打出 0（非最后一张）则所有人按当前出牌方向把手牌传给下一位。' },
         { h: '提示', p: '尽量留着万能牌用于收尾。观察对手的颜色偏好，换到对方缺少的颜色。手牌只剩 2 张时别忘了提前喊 UNO。' },
@@ -79,7 +79,7 @@
     'exploding-kittens': {
       sections: [
         { h: '目标', p: '爆炸猫是 2-6 人的淘汰游戏：抽到爆炸猫又没有拆除牌就出局，最后活下来的人获胜。本版本没有「拒绝」牌，也没有组合猫牌。' },
-        { h: '牌堆与发牌', p: '牌堆包含爆炸猫 6 张、拆除 4 张，以及攻击、跳过、洗牌、偷牌、索取各 4 张、预知 5 张，人数越多这些功能牌按 ceil(人数/2) 倍增加。每人先发 4 张牌，再各补 1 张拆除。人数 - 1 张爆炸猫放入牌堆，剩余的拆除牌也洗进牌堆。5-6 人时有人没有拆除牌。' },
+        { h: '牌堆与发牌', p: '牌堆包含攻击、跳过、洗牌、偷牌、索取各 4 张、预知 5 张，人数越多这些功能牌按 ceil(人数/2) 倍增加。每人先发 4 张牌，再各补 1 张拆除。人数 - 1 张爆炸猫放入牌堆，再洗入 2 张备用拆除（5-6 人时为 1 张）。' },
         { h: '回合流程', p: '你的回合可以先打出任意张功能牌，然后必须抽一张牌结束回合。点「抽牌」直接结束出牌阶段并抽牌。' },
         { h: '功能牌', p: '跳过：结束本回合且不抽牌；若你欠着额外回合，只消耗其中一个。攻击：结束回合不抽牌，指定一名玩家（不指定默认下家），该玩家要多打一个回合，多次攻击会叠加。预知：偷看牌堆顶 3 张，只有你自己能看到。洗牌：打乱牌堆。偷牌与索取：效果相同，从你指定的活着的玩家手中随机抽走一张牌，之后直接进入抽牌阶段，不能再出牌。' },
         { h: '爆炸与拆除', p: '抽到爆炸猫时，若手中有拆除牌则自动使用，然后由你决定把爆炸猫放回牌堆哪里：最上面（下一张就是它）、第 2 张、第 3 张、牌底或随机，别人看不到你的选择。没有拆除牌就淘汰，手牌弃掉。单独打出拆除牌没有任何效果。' },
@@ -308,7 +308,7 @@
     drawguess: {
       sections: [
         { h: '游戏目标', p: '和朋友一起画图、猜词与传递信息。房主可选择实时抢答的舞台猜词，或会逐步跑偏的悄悄话传画。' },
-        { h: '两种玩法', p: '🎤 舞台猜词：一名画家实时作画，其余玩家同时抢答（可无限次猜，忽略空格和大小写）。猜得越早分越高（最低 2 分，不限时固定 10 分），画家每有一人猜中得 1 分。全员猜中或时间到则本轮结束，每人轮流当一次画家，总分最高者获胜。🔇 悄悄话传画：第 1 人看到词后作画 → 第 2 人看画猜词 → 第 3 人根据这个猜测作画 → 交替到最后一人。结束后全员投票判断最终结果是否仍符合原词：符合则起点玩家得 3 分。每人轮流当一次起点，总分最高者获胜。' },
+        { h: '两种玩法', p: '🎤 舞台猜词：一名画家实时作画，其余玩家同时抢答（可无限次猜，忽略空格、大小写和变音符号）。猜得越早分越高（最低 2 分，不限时固定 10 分），画家每有一人猜中得 1 分。全员猜中或时间到则本轮结束，每人轮流当一次画家，总分最高者获胜。🔇 悄悄话传画：第 1 人看到词后作画 → 第 2 人看画猜词 → 第 3 人根据这个猜测作画 → 交替到最后一人。结束后全员投票判断最终结果是否仍符合原词：符合则起点玩家得 3 分。每人轮流当一次起点，总分最高者获胜。' },
         { h: '选词', p: '第一位画家从几个候选词中选一个开画（候选词数量可在房间设置中调整）。超时会自动选第一个词。' },
         { h: '画画', p: '轮到你画时，根据词语（或上一位玩家猜的词）在画板上作画。可换颜色、笔宽，可用橡皮和清空。限时结束会自动提交。' },
         { h: '猜词', p: '轮到你猜时，看上一位玩家的画，输入你猜的词。你的答案会传给下一位画家。' },
@@ -540,7 +540,7 @@
         { h: 'Drawing', p: 'You may only draw when you have no playable card, otherwise you are told you have a playable card. You draw 1 card and your turn ends, and the drawn card cannot be played immediately.' },
         { h: 'Action cards', p: 'Skip makes the next player miss a turn. Reverse changes direction, and with two players it acts like a skip. Draw two adds 2 to a penalty that can stack. While a penalty is pending you may only add a draw two or draw four, or else you must draw the whole accumulated penalty.' },
         { h: 'Wild draw four and challenges', p: 'After a wild draw four, the target chooses to accept (draw 4 and miss a turn) or challenge. A challenge checks whether the player held a card of the previous colour before playing it. If yes, the challenge succeeds: the player draws 4 and the challenger plays next. If not, the challenge fails: the challenger draws 6 and misses a turn.' },
-        { h: 'Calling UNO', p: 'When you are about to play your second to last card and have one left, you must press UNO during your own turn. If you play your last card without having called UNO, you lose at once and the next player wins.' },
+        { h: 'Calling UNO', p: 'When you are about to play your second to last card and have one left, you must press UNO during your own turn. If you play down to one card without having called UNO, you draw 2 penalty cards and play goes on.' },
         { h: 'Running out of cards', p: 'When the draw pile runs out, the discard pile (keeping the top card) is reshuffled into a new draw pile.' },
         { h: 'House Rules', p: 'The host can toggle two options: Stack +2/+4 (on by default; when off, a pending draw penalty cannot be stacked and must be drawn) and 7 Swap / 0 Pass (off by default; when on, playing a 7 with cards left swaps hands with a chosen opponent, and playing a 0 passes every hand one seat in the current direction).' },
         { h: 'Tips', p: 'Save wild cards for the finish. Watch which colours opponents lack and switch to those. Do not forget to call UNO before playing down to your last card.' },
@@ -560,7 +560,7 @@
     'exploding-kittens': {
       sections: [
         { h: 'Goal', p: 'Exploding Kittens is an elimination game for 2-6 players. If you draw an exploding kitten without a defuse you are out, and the last survivor wins. This version has no Nope card and no cat combos.' },
-        { h: 'Deck and deal', p: 'The deck has 6 exploding kittens, 4 defuses, 4 each of attack, skip, shuffle, steal and favor, and 5 see-the-future. The action cards are multiplied by ceil(players / 2). Each player gets 4 cards plus 1 defuse. Players minus 1 kittens go into the deck, and any leftover defuses are shuffled in. With 5-6 players some players start without a defuse.' },
+        { h: 'Deck and deal', p: 'The deck has 4 each of attack, skip, shuffle, steal and favor, and 5 see-the-future. The action cards are multiplied by ceil(players / 2). Each player gets 4 cards plus 1 defuse. Players minus 1 kittens go into the deck, and 2 spare defuses are shuffled in (1 with 5-6 players).' },
         { h: 'Turn flow', p: 'On your turn you may play any number of action cards, then you must draw a card to end the turn. The draw button skips straight to drawing.' },
         { h: 'Action cards', p: 'Skip ends your turn without drawing, and if you owe extra turns it only uses up one of them. Attack ends your turn without drawing and sends an extra turn to a chosen player (the next player by default), and multiple attacks stack. See the Future shows the top 3 cards to you only. Shuffle shuffles the deck. Steal and Favor work identically: take a random card from a living player you choose, then you go straight to drawing and cannot play more cards.' },
         { h: 'Kittens and defuses', p: 'When you draw a kitten and hold a defuse, it is used automatically and you choose where the kitten goes back into the deck: on top (the next card drawn), 2nd, 3rd, at the bottom, or at random. Nobody else sees your choice. Without a defuse you are eliminated and your hand is discarded. Playing a defuse by itself does nothing.' },
@@ -789,7 +789,7 @@
     drawguess: {
       sections: [
         { h: 'Objective', p: 'Draw, guess, and pass messages with friends. The host can choose between live drawing with real-time guessing (Stage Mode) or a telephone chain where messages drift hilariously off-course.' },
-        { h: 'Two Modes', p: '🎤 Stage Mode: one artist draws live while everyone races to guess (unlimited tries; spaces and case are ignored). Earlier guesses score more (minimum 2 points, 10 if untimed) and the artist gets 1 point per correct guesser. A round ends when everyone has guessed or time runs out; everyone is artist once and the highest total wins. 🔇 Telephone Chain: Player 1 sees a word and draws it → Player 2 guesses from the drawing → Player 3 draws from that guess → alternating until the last player. Then everyone votes on whether the end result still matches the original word; if so, the player who started the chain gets 3 points. Everyone starts one chain and the highest total wins.' },
+        { h: 'Two Modes', p: '🎤 Stage Mode: one artist draws live while everyone races to guess (unlimited tries; spaces, case and accents are ignored). Earlier guesses score more (minimum 2 points, 10 if untimed) and the artist gets 1 point per correct guesser. A round ends when everyone has guessed or time runs out; everyone is artist once and the highest total wins. 🔇 Telephone Chain: Player 1 sees a word and draws it → Player 2 guesses from the drawing → Player 3 draws from that guess → alternating until the last player. Then everyone votes on whether the end result still matches the original word; if so, the player who started the chain gets 3 points. Everyone starts one chain and the highest total wins.' },
         { h: 'Word Selection', p: 'The first artist picks a word from several candidates (number adjustable in room settings). Timer auto-selects the first option if you run out of time.' },
         { h: 'Drawing', p: 'When it\'s your turn to draw, sketch based on the given word (or the previous guess). Change colors, brush width, use eraser and clear canvas. Auto-submits when time is up.' },
         { h: 'Guessing', p: 'When it\'s your turn to guess, look at the previous drawing and type your best guess. Your answer becomes the word for the next artist.' },
@@ -994,8 +994,8 @@
     for (var i = 0; i < t.sections.length; i++) {
       var s = t.sections[i];
       html += '<div style="margin-bottom:14px;">';
-      html += '<div style="font-size:15px;font-weight:700;margin-bottom:4px;">' + s.h + '</div>';
-      html += '<div style="font-size:14px;color:var(--text-muted);line-height:1.6;">' + s.p + '</div>';
+      html += '<div style="font-size:16px;font-weight:700;margin-bottom:4px;">' + s.h + '</div>';
+      html += '<div style="font-size:15px;color:var(--ge-ink-soft);line-height:1.6;">' + s.p + '</div>';
       html += '</div>';
     }
 

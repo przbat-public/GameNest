@@ -44,7 +44,7 @@
   --bg: #f8f9fa;
   --surface: #ffffff;
   --text: #1a1a1a;
-  --text-muted: #999;
+  --text-muted: #6c6c6c; /* lightest grey with >= 4.5:1 on --surface, --bg, --accent-dim and --border (tests/readability.test.js) */
   --accent: #c8a45c;
   --accent-dim: #faf6ef;
   --accent-glow: rgba(200, 164, 92, 0.25);

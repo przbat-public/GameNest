@@ -62,7 +62,7 @@
     '.dg-pick{display:flex;flex-direction:column;align-items:center;gap:6px;padding:20px 12px;border-radius:16px;border:2px solid var(--border);background:linear-gradient(180deg,#fffdf6,#f6efe0);cursor:pointer;box-shadow:0 2px 0 #e3d8c0,0 4px 12px rgba(0,0,0,.06);transition:transform .15s,border-color .15s,box-shadow .15s}',
     '.dg-pick:active{transform:scale(.97)}',
     '.dg-pick b{font-size:26px;font-weight:800;letter-spacing:2px;color:var(--ge-ink,#1c1b19);overflow-wrap:anywhere}',
-    '.dg-pick span{font-size:12px;color:var(--text-muted);padding:2px 10px;border-radius:10px;background:rgba(200,164,92,.16)}',
+    '.dg-pick span{font-size:12px;color:var(--ge-ink-soft,#5d5850);padding:2px 10px;border-radius:10px;background:rgba(200,164,92,.16)}',
     '@media (hover:hover){.dg-pick:hover{border-color:#c8a45c;transform:translateY(-3px);box-shadow:0 2px 0 #e3d8c0,0 10px 20px rgba(0,0,0,.12)}}',
     '@media (min-width:560px){.dg-choices{grid-template-columns:repeat(3,1fr)}}',
   ].join('\n');

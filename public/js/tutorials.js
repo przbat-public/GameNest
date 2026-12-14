@@ -308,7 +308,7 @@
     drawguess: {
       sections: [
         { h: '游戏目标', p: '和朋友一起画图、猜词与传递信息。房主可选择实时抢答的舞台猜词，或会逐步跑偏的悄悄话传画。' },
-        { h: '两种玩法', p: '🎤 舞台猜词：一名画家实时作画，其余玩家同时抢答（可无限次猜，忽略空格和大小写）。猜得越早分越高（最低 2 分，不限时固定 10 分），画家每有一人猜中得 1 分。全员猜中或时间到则本轮结束，每人轮流当一次画家，总分最高者获胜。🔇 悄悄话传画：第 1 人看到词后作画 → 第 2 人看画猜词 → 第 3 人根据这个猜测作画 → 交替到最后一人。结束后全员投票判断最终结果是否仍符合原词：符合则起点玩家得 3 分。每人轮流当一次起点，总分最高者获胜。' },
+        { h: '两种玩法', p: '🎤 舞台猜词：一名画家实时作画，其余玩家同时抢答（可无限次猜，忽略空格、大小写和变音符号）。猜得越早分越高（最低 2 分，不限时固定 10 分），画家每有一人猜中得 1 分。全员猜中或时间到则本轮结束，每人轮流当一次画家，总分最高者获胜。🔇 悄悄话传画：第 1 人看到词后作画 → 第 2 人看画猜词 → 第 3 人根据这个猜测作画 → 交替到最后一人。结束后全员投票判断最终结果是否仍符合原词：符合则起点玩家得 3 分。每人轮流当一次起点，总分最高者获胜。' },
         { h: '选词', p: '第一位画家从几个候选词中选一个开画（候选词数量可在房间设置中调整）。超时会自动选第一个词。' },
         { h: '画画', p: '轮到你画时，根据词语（或上一位玩家猜的词）在画板上作画。可换颜色、笔宽，可用橡皮和清空。限时结束会自动提交。' },
         { h: '猜词', p: '轮到你猜时，看上一位玩家的画，输入你猜的词。你的答案会传给下一位画家。' },
@@ -789,7 +789,7 @@
     drawguess: {
       sections: [
         { h: 'Objective', p: 'Draw, guess, and pass messages with friends. The host can choose between live drawing with real-time guessing (Stage Mode) or a telephone chain where messages drift hilariously off-course.' },
-        { h: 'Two Modes', p: '🎤 Stage Mode: one artist draws live while everyone races to guess (unlimited tries; spaces and case are ignored). Earlier guesses score more (minimum 2 points, 10 if untimed) and the artist gets 1 point per correct guesser. A round ends when everyone has guessed or time runs out; everyone is artist once and the highest total wins. 🔇 Telephone Chain: Player 1 sees a word and draws it → Player 2 guesses from the drawing → Player 3 draws from that guess → alternating until the last player. Then everyone votes on whether the end result still matches the original word; if so, the player who started the chain gets 3 points. Everyone starts one chain and the highest total wins.' },
+        { h: 'Two Modes', p: '🎤 Stage Mode: one artist draws live while everyone races to guess (unlimited tries; spaces, case and accents are ignored). Earlier guesses score more (minimum 2 points, 10 if untimed) and the artist gets 1 point per correct guesser. A round ends when everyone has guessed or time runs out; everyone is artist once and the highest total wins. 🔇 Telephone Chain: Player 1 sees a word and draws it → Player 2 guesses from the drawing → Player 3 draws from that guess → alternating until the last player. Then everyone votes on whether the end result still matches the original word; if so, the player who started the chain gets 3 points. Everyone starts one chain and the highest total wins.' },
         { h: 'Word Selection', p: 'The first artist picks a word from several candidates (number adjustable in room settings). Timer auto-selects the first option if you run out of time.' },
         { h: 'Drawing', p: 'When it\'s your turn to draw, sketch based on the given word (or the previous guess). Change colors, brush width, use eraser and clear canvas. Auto-submits when time is up.' },
         { h: 'Guessing', p: 'When it\'s your turn to guess, look at the previous drawing and type your best guess. Your answer becomes the word for the next artist.' },

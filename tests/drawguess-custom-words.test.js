@@ -82,6 +82,31 @@ test('guesses ignore diacritics, case and spacing (including ł)', () => {
   assert.equal(dg.handleMove({ type: 'stage_guess', text: 'palac kultury' }, st3, 1), null);
 });
 
+test('Polish letters fold even where normalize() does nothing (Android Node has no full ICU)', () => {
+  const key = require.resolve('../games/drawguess');
+  const normalize = String.prototype.normalize;
+  String.prototype.normalize = function () { return String(this); };
+  try {
+    delete require.cache[key];
+    const fresh = require('../games/drawguess');
+    const guess = (word, text) => {
+      const st = fresh.createState();
+      st._options = { mode: 'stage', wordChoices: 1 };
+      fresh.initGame(st, 3);
+      st.word = word;
+      return fresh.handleMove({ type: 'stage_guess', text }, st, 1);
+    };
+    assert.equal(guess('żółw', 'zolw'), null);
+    assert.equal(guess('Łódź', 'lodz'), null);
+    assert.equal(guess('źdźbło', 'ZDZBLO'), null);
+    assert.equal(guess('gęś i ćma', 'ges i cma'), null);
+    assert.equal(guess('Pałac Kultury', 'palac'), 'dg_wrong_try_again');
+  } finally {
+    String.prototype.normalize = normalize;
+    delete require.cache[key];
+  }
+});
+
 test('Chinese words still match exactly (plus Traditional and full-width forms)', () => {
   const st = stageWith('长颈鹿');
   assert.equal(dg.handleMove({ type: 'stage_guess', text: '长颈' }, st, 1), 'dg_wrong_try_again');

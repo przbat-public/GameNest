@@ -68,8 +68,13 @@ ScreenShot_*.png
 task_plan.md
 findings.md
 progress.md
-AGENTS.md
-CLAUDE.md
+# Fork: AGENTS.md and CLAUDE.md are committed (agent guidelines), see FORK.md
+
+# Fork: family content (quiz, word lists) and runtime data (profiles, results) stay
+# out of this public repository; loaded via GAMENEST_CONTENT_DIR / GAMENEST_DATA_DIR.
+# See FORK.md, "Treści prywatne (T0.4)".
+/content/
+/data/
 
 # Android Node.js startup log
 android-startup.log

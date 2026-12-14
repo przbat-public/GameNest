@@ -23,6 +23,7 @@
   var isEraser = false;
   var timerInterval = null;
   var revealStep = 0; // which chain step to show in reveal phase
+  var GUESS_MAX_LEN = 50; // guess inputs: custom words go up to 30 characters, built-in English idioms up to 42
 
   var COLORS = ['#1a1a1a','#e74c3c','#e67e22','#f1c40f','#2ecc71','#1abc9c','#3498db','#9b59b6','#ffffff','#95a5a6'];
 
@@ -48,7 +49,7 @@
     '.dg-label span{font-weight:400;white-space:nowrap}',
     '.dg-big{font-size:20px;font-weight:800;color:var(--accent);word-break:break-all}',
     '.dg-sub{margin-top:4px;color:var(--text-muted)}',
-    '.dg-word{font-size:22px;font-weight:800;letter-spacing:3px;word-break:break-all}',
+    '.dg-word{font-size:22px;font-weight:800;letter-spacing:3px;overflow-wrap:anywhere}',
     '.dg-srow{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:10px}',
     '.dg-srow + .dg-srow{margin-top:2px}',
     '.dg-srow.me{background:var(--surface);font-weight:600}',
@@ -60,7 +61,7 @@
     '.dg-choices{display:grid;grid-template-columns:1fr;gap:12px;width:100%;margin-top:14px}',
     '.dg-pick{display:flex;flex-direction:column;align-items:center;gap:6px;padding:20px 12px;border-radius:16px;border:2px solid var(--border);background:linear-gradient(180deg,#fffdf6,#f6efe0);cursor:pointer;box-shadow:0 2px 0 #e3d8c0,0 4px 12px rgba(0,0,0,.06);transition:transform .15s,border-color .15s,box-shadow .15s}',
     '.dg-pick:active{transform:scale(.97)}',
-    '.dg-pick b{font-size:26px;font-weight:800;letter-spacing:2px;color:var(--ge-ink,#1c1b19);word-break:break-all}',
+    '.dg-pick b{font-size:26px;font-weight:800;letter-spacing:2px;color:var(--ge-ink,#1c1b19);overflow-wrap:anywhere}',
     '.dg-pick span{font-size:12px;color:var(--text-muted);padding:2px 10px;border-radius:10px;background:rgba(200,164,92,.16)}',
     '@media (hover:hover){.dg-pick:hover{border-color:#c8a45c;transform:translateY(-3px);box-shadow:0 2px 0 #e3d8c0,0 10px 20px rgba(0,0,0,.12)}}',
     '@media (min-width:560px){.dg-choices{grid-template-columns:repeat(3,1fr)}}',
@@ -507,7 +508,7 @@
     var input = document.createElement('input');
     input.type = 'text';
     input.placeholder = _t('dg_guess_placeholder');
-    input.maxLength = 20;
+    input.maxLength = GUESS_MAX_LEN;
     setGuessInputAttrs(input);
     input.style.cssText = 'flex:1;padding:10px 14px;border-radius:8px;border:1px solid var(--border);font-size:15px;';
     inputWrap.appendChild(input);
@@ -550,7 +551,7 @@
     (task.options || []).forEach(function (w, i) {
       var btn = document.createElement('button');
       btn.className = 'dg-pick';
-      btn.innerHTML = '<b>' + esc(w) + '</b><span>' + Array.from(String(w)).length + _t('dg_side_chars') + '</span>';
+      btn.innerHTML = '<b>' + esc(w) + '</b><span>' + Array.from(String(w).replace(/\s+/g, '')).length + _t('dg_side_chars') + '</span>';
       btn.onclick = function () {
         wsSend({ type: 'choose_word', index: i });
         renderWaiting(container, _t('dg_word_chosen'));
@@ -634,7 +635,7 @@
     if (task.canDraw) { buildToolbar(wrap); return; }
     if (task.correct) return;
     var row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px;margin-top:10px;width:min(100%,500px);'; wrap.appendChild(row);
-    var input = document.createElement('input'); input.placeholder = _t('dg_stage_guess_placeholder'); input.maxLength = 20; input.style.cssText = 'flex:1;min-width:0;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:16px;'; row.appendChild(input);
+    var input = document.createElement('input'); input.placeholder = _t('dg_stage_guess_placeholder'); input.maxLength = GUESS_MAX_LEN; input.style.cssText = 'flex:1;min-width:0;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:16px;'; row.appendChild(input);
     setGuessInputAttrs(input);
     var btn = document.createElement('button'); btn.className = 'btn btn-primary'; btn.textContent = _t('dg_guess_btn'); btn.style.cssText = 'flex:0 0 auto;width:auto;min-width:72px;padding-left:18px;padding-right:18px;'; row.appendChild(btn);
     function guess() { var text = input.value.trim(); if (!text) return; wsSend({ type: 'stage_guess', text: text }); input.select(); }

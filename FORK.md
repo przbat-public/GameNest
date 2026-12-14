@@ -194,11 +194,10 @@ Testy z `tests/helpers/server.js` wymagają najpierw szwu testowego.
 | 4 | Limity opcji i biała lista `lang` (później schemat opcji, M3) | `e85ff60`, `87e3e54`, `3c4356b`, `7e75407`, `8da1666`, `ea3161d` |
 | 5 | Rdzeń i18n dla N języków | M2 |
 
-Przed PR-em Kalamburów: `games/drawguess.js` używa wyrażeń `\p{...}`, a według
-`bots/undercover.js:36` Node w aplikacji na Androida ich nie obsługuje (brak pełnego ICU).
-`server.js` wczytuje przy starcie wszystkie `games/*.js` bez `try/catch`, więc APK z tym kodem
-prawdopodobnie w ogóle by nie wystartował (nie tylko Kalambury). Trzeba to zastąpić jawnymi
-zakresami znaków (patrz „Otwarte decyzje”). Na Macu problemu nie ma.
+Kalambury a Android: pierwsza wersja poprawki używała wyrażeń `\p{...}`, których Node w aplikacji
+na Androida nie obsługuje (brak pełnego ICU), więc APK w ogóle by nie wystartował. Zastąpiono je
+jawnymi zakresami (`03ebd8e`), a `tests/server-regex-portability.test.js` pilnuje, żeby `\p{...}` nie
+wróciło do kodu serwera. Polskie litery są też składane z tabeli, bo bez ICU `normalize()` nic nie robi.
 
 Commity forka (`fork/`, `public/fork/`, `scripts/macos/`, hak w `server.js` i `game.html`,
 dokumentacja forka) nie idą do upstream.
@@ -260,7 +259,7 @@ znaczy: testy automatyczne przechodzą, brakuje próby na prawdziwym iPadzie lub
 | T0.11 | Keep-awake przez `http` | Zrobione; do sprawdzenia na urządzeniu; decyzja właściciela | Odstępstwo od planu: wideo jest **niewyciszone** (z cichą ścieżką dźwięku) i bez `loop`, bo wyciszone i zapętlone nie blokuje wygaszania ani w WebKit, ani w Chrome. Skutek: na iPadzie strona przejmuje sesję audio, więc **muzyka z innych aplikacji się zatrzymuje**, a w „Teraz odtwarzane” może się pojawić „GameNest”; Android może ściszać inne aplikacje. Działa po pierwszym dotknięciu, przez cały czas otwarcia strony pokoju (także w poczekalni). Sprawdzone tylko w Chromium na Macu (`pmset` pokazał „Video Wake Lock”), nie na iPadzie. |
 | T0.12 | Gospodarz na Macu v1 | Zrobione; akcja właściciela | `scripts/macos/*` i `fork/index.js`. Testowane tylko na sucho (`--dry-run`, `status.sh`, krótkie uruchomienie `GameNest.command`). Prawdziwej instalacji LaunchAgenta, restartu Maca i wznowienia po `kill` nikt jeszcze nie sprawdził. Zgoda w zaporze: ręcznie, raz. |
 | T0.13 | Drobne widoczne błędy | Zrobione | Błędy dołączania i tworzenia pokoju w języku gracza (`fc309e3`, `60c42ed`), przegrana w solo Sudoku (`e8a0e22`), 24 punkty do 6 graczy (`fe5a596`), `bt_clear` (`afb17e6`), liczby graczy w katalogu dla 24 punktów i Da Vinci (`95afa51`). |
-| T0.14 | Kalambury po polsku | Zrobione; do sprawdzenia na urządzeniu | Własne słowa dzielone po przecinku, średniku i nowej linii (spacja dzieli tylko między znakami chińskimi), do 30 znaków, maska pokazuje przerwę między słowami, „zolw” trafia „żółw”, pola zgadywania do 50 znaków. Ryzyko dla Androida: wyrażenia `\p{...}` mogą zatrzymać start całego serwera w APK (patrz „Kolejność PR-ów”). |
+| T0.14 | Kalambury po polsku | Zrobione; do sprawdzenia na urządzeniu | Własne słowa dzielone po przecinku, średniku i nowej linii (spacja dzieli tylko między znakami chińskimi), do 30 znaków, maska pokazuje przerwę między słowami, „zolw” trafia „żółw”, pola zgadywania do 50 znaków. Zgodne z Androidem (bez `\p{...}`, `03ebd8e`). |
 | T0.15 | Czytelność | Zrobione | `--text-muted` #999 → #6c6c6c (WCAG AA na jasnych tłach), tekst samouczków ciemniejszy i większy, chip długości słowa w Kalamburach. Bez zmian: arena Liar's Dice i kolor `--accent`. |
 | T0.16 | Instrukcja gospodarza i test urządzeń | Instrukcja zrobiona; test: akcja właściciela | [docs/pl/HOST.md](docs/pl/HOST.md). Wyniki testu wpisać w sekcji poniżej. |
 
@@ -319,8 +318,8 @@ Zebrane z raportów zadań Tygodnia 0. Do rozstrzygnięcia przez właściciela.
 1. **Keep-awake:** czy akceptujemy niewyciszone wideo (na iPadzie zatrzymuje muzykę z innych
    aplikacji)? Czy ma działać tylko w trakcie gry, a nie w całym pokoju? Alternatywy:
    Autoblokada „Nigdy” lub Dostęp nadzorowany na tabletach do gry, HTTPS z lokalnym CA.
-2. **Kalambury a Android:** zastąpić `\p{...}` w `games/drawguess.js` jawnymi zakresami przed
-   PR-em do upstream. Kompromis dla chińskich list rozdzielanych spacją (`c3921fa`) opisać w PR.
+2. **Kalambury w PR do upstream:** opisać kompromis dla chińskich list rozdzielanych spacją
+   (`c3921fa`) i to, że angielskie listy rozdzielane samą spacją („cat dog bird”) są teraz jednym hasłem.
 3. **UNO:** kara automatyczna czy „złapanie” przez innych graczy? Komunikat „X zapomniał UNO:
    +2”? Czy łatwe boty mają czasem zapominać, żeby dzieci widziały zasadę?
 4. **Exploding Kittens:** 7 Defuse przy 6 graczach (Party Pack) zamiast „n+2” z planu?

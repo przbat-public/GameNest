@@ -135,8 +135,8 @@ for upstream (`server.js`, `games/`, `bots/`, `lang/`, `startup-port.js`) must r
   `import.meta.dirname`, `fs.glob`, `require()` of ES modules.
 - No Unicode property escapes (`\p{L}`, `\p{M}`, ...) in code the server loads: the Android
   build's Node has no full ICU and rejects them at load time (see `bots/undercover.js:36`).
-  Use explicit character ranges. `games/drawguess.js` currently uses `\p{...}` (Week 0
-  Kalambury fix); that must be replaced before it goes upstream (FORK.md, open decisions).
+  Use explicit character ranges (as `games/drawguess.js` does);
+  `tests/server-regex-portability.test.js` fails if one slips into server-side code.
 - Express stays on 4.x (Express 5's `path-to-regexp` fails on nodejs-mobile).
 - The same applies to fork code. `server.js` requires `fork/index.js` on every start, so it
   runs in every protocol test (CI's Node 18 job included) and on a Mac host with Node 18 or 20,

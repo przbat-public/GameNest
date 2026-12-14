@@ -67,18 +67,20 @@ for (const game of ['uno', 'davinci', 'monopoly', 'reversi']) {
   });
 }
 
-test('uno: two bots swapped with each other play their new seats', async () => {
+// uno is the common case; monopoly makes the check deterministic (a stale uno bot gets
+// through its turn when the real seat's hand has nothing playable, ~4% of deals).
+for (const game of ['uno', 'monopoly']) test(game + ': two bots swapped with each other play their new seats', async () => {
   const srv = await startServer();
   let host;
   try {
-    host = await openRoom(srv, 'uno', 2);
+    host = await openRoom(srv, game, 2);
     // Host, Bot 2, Bot 3 -> Bot 2, Host, Bot 3 -> Bot 2, Bot 3, Host -> Bot 3, Bot 2, Host
     await swapSeats(host, 0, 1);
     await swapSeats(host, 1, 2);
     const players = await swapSeats(host, 0, 1);
     assert.deepEqual(players.map(p => [p.index, p.isBot ? p.name : 'host']),
       [[0, 'Bot 3'], [1, 'Bot 2'], [2, 'host']]);
-    await playBotsUntilHostTurn(srv, host, 'uno');
+    await playBotsUntilHostTurn(srv, host, game);
   } finally {
     if (host) await host.close();
     await srv.stop();

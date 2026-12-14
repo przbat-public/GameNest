@@ -15,7 +15,13 @@ const MIN_TURNS = 6;           // 自动轮数下一局至少画这么多回合�
 const MAX_STROKE_PTS = 600;    // 单条 stage_stroke 的点数上限（客户端每 ~50ms 发一段，远小于此）
 const MAX_STAGE_STROKES = 6000; // 一回合画布上的笔段上限，防止恶意客户端撑爆内存/广播
 const MAX_CUSTOM_WORD_LEN = 30; // longer custom words are dropped (room for phrases like "hulajnoga elektryczna")
-const CUSTOM_WORD_SEP_RE = /[,，、;；\r\n]+|(?<=\p{Script=Han})\s+(?=\p{Script=Han})/u;
+// Character classes are explicit ranges, not \p{...}: upstream's Android build runs Node without full
+// ICU, which rejects Unicode property escapes when this file loads (see bots/undercover.js).
+// Han ideographs (CJK unified + extensions, radicals, compatibility; ~ \p{Script=Han})
+const HAN_CHARS = '\u2E80-\u2E99\u2E9B-\u2EF3\u2F00-\u2FD5\u3005\u3007\u3021-\u3029\u3038-\u303B' +
+  '\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFA6D\uFA70-\uFAD9\u{20000}-\u{2A6DF}\u{2A700}-\u{2EE5F}' +
+  '\u{2F800}-\u{2FA1F}\u{30000}-\u{323AF}';
+const CUSTOM_WORD_SEP_RE = new RegExp('[,，、;；\\r\\n]+|(?<=[' + HAN_CHARS + '])\\s+(?=[' + HAN_CHARS + '])', 'u');
 
 // 每人当画家的次数 → 总回合数
 function totalRoundsFor(options, playerCount) {
@@ -110,18 +116,31 @@ exports.createState = () => ({
 
 // 猜词比对：全角/半角统一（NFKC）、繁体转简体、忽略大小写空格和常见标点，
 // 所以「長頸鹿」「长颈鹿」「Spider Man」「spider-man」都算对
-// Diacritics are folded too (NFD, drop combining marks, plus ł which has no decomposition), so "zolw"
-// matches "żółw"; Han characters have no decomposition and are unaffected.
-// Punctuation is every Unicode \p{P} plus ` and ~ (Unicode symbols): a guess may leave it out and the
-// guesser's mask shows it, so "AC/DC" accepts "acdc" and an en dash accepts a typed hyphen.
-const PUNCT_RE = /[\p{P}`~～]/u;
-const SPACE_OR_PUNCT_RE = /[\s\p{P}`~～]+/gu;
+// Diacritics are folded too (NFD, then drop combining marks), so "zolw" matches "żółw"; Han characters
+// have no decomposition and are unaffected. Without ICU normalize() does nothing, so the common Latin
+// letters (all of Polish, incl. ł which has no decomposition) are also folded from a table.
+// Punctuation (Latin, general, CJK and full-width punctuation, ~ \p{P}, plus ` and ~): a guess may
+// leave it out and the guesser's mask shows it, so "AC/DC" accepts "acdc" and an en dash accepts a hyphen.
+const PUNCT_CHARS = '!"#%&\'()*,\\-./:;?@\\[\\\\\\]_{}`~～\u00A1\u00A7\u00AB\u00B6\u00B7\u00BB\u00BF\u037E\u0387' +
+  '\u2010-\u2027\u2030-\u2043\u2045-\u2051\u2053-\u205E\u207D\u207E\u208D\u208E\u2329\u232A' +
+  '\u2E00-\u2E2E\u2E30-\u2E5D\u3001-\u3003\u3008-\u3011\u3014-\u301F\u3030\u303D\u30A0\u30FB' +
+  '\uFE10-\uFE19\uFE30-\uFE52\uFE54-\uFE61\uFE63\uFE68\uFE6A\uFE6B' +
+  '\uFF01-\uFF03\uFF05-\uFF0A\uFF0C-\uFF0F\uFF1A\uFF1B\uFF1F\uFF20\uFF3B-\uFF3D\uFF3F\uFF5B\uFF5D\uFF5F-\uFF65';
+const PUNCT_RE = new RegExp('[' + PUNCT_CHARS + ']', 'u');
+const SPACE_OR_PUNCT_RE = new RegExp('[\\s' + PUNCT_CHARS + ']+', 'gu');
+const COMBINING_MARKS_RE = /[\u0300-\u036F\u1AB0-\u1AFF\u1DC0-\u1DFF\u20D0-\u20FF\uFE20-\uFE2F]/g;
+const LATIN_FOLD = {
+  ą: 'a', ć: 'c', ę: 'e', ł: 'l', ń: 'n', ó: 'o', ś: 's', ź: 'z', ż: 'z',
+  á: 'a', à: 'a', â: 'a', ä: 'a', ã: 'a', å: 'a', é: 'e', è: 'e', ê: 'e', ë: 'e', í: 'i', ì: 'i', î: 'i', ï: 'i',
+  ò: 'o', ô: 'o', ö: 'o', õ: 'o', ú: 'u', ù: 'u', û: 'u', ü: 'u', ç: 'c', ñ: 'n', ý: 'y', ÿ: 'y',
+};
+const LATIN_FOLD_RE = new RegExp('[' + Object.keys(LATIN_FOLD).join('') + ']', 'g');
 function normalizeWord(value) {
   return toSimplified(String(value || '').normalize('NFKC'))
-    .normalize('NFD').replace(/\p{M}/gu, '')
+    .normalize('NFD').replace(COMBINING_MARKS_RE, '')
     .replace(SPACE_OR_PUNCT_RE, '')
     .toLowerCase()
-    .replace(/ł/g, 'l');
+    .replace(LATIN_FOLD_RE, ch => LATIN_FOLD[ch]);
 }
 
 // Guesser's hint: one blank per letter. Gaps between words (an ideographic space, which browsers do not

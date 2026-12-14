@@ -26,6 +26,26 @@ function serverT(room, key) {
 function supportedLang(lang) {
   return typeof lang === 'string' && Object.prototype.hasOwnProperty.call(SERVER_LANGS, lang) ? lang : 'zh';
 }
+// Room options come from the host's client and are copied into every game state and room_update,
+// so set_option refuses values that could freeze the server, flood the room or break timers.
+// roomOptionError() returns the server string key for a refused option, or null.
+const MAX_ROOM_OPTIONS_JSON = 8 * 1024; // all options of a room together, as JSON
+// Search budget overrides (bots/lib/difficulty.js, bots/chess.js) are for offline bot evaluation;
+// no client UI sets them and a large value freezes every room, so rooms keep the difficulty presets.
+const CLIENT_BLOCKED_OPTIONS = ['botDepth', 'botNodes'];
+// Options named *time* are seconds that games turn into timers; setTimeout overflows at 2^31-1 ms.
+const MAX_TIMER_MS = 2147483647;
+function roomOptionError(options, key, value) {
+  if (CLIENT_BLOCKED_OPTIONS.indexOf(key) !== -1) return 'invalid_option';
+  if (typeof value === 'number' && !Number.isFinite(value)) return 'invalid_option';
+  if (/time/i.test(key)) {
+    const sec = typeof value === 'number' || typeof value === 'string' ? Number(value) : NaN;
+    if (!(sec >= 0 && sec * 1000 < MAX_TIMER_MS)) return 'invalid_option';
+  }
+  let size;
+  try { size = JSON.stringify({ ...options, [key]: value }).length; } catch (e) { return 'invalid_option'; }
+  return size > MAX_ROOM_OPTIONS_JSON ? 'options_too_large' : null;
+}
 // Startup trace is only for Android crash triage (nodejs-mobile reports platform 'android');
 // elsewhere it would append ~70 sync writes per start. GAMENEST_STARTUP_LOG=1 forces it on.
 const STARTUP_LOG = process.platform === 'android' || process.env.GAMENEST_STARTUP_LOG === '1';
@@ -1610,6 +1630,11 @@ wss.on('connection', (ws) => {
       }
       const { key, value } = data || {};
       if (typeof key !== 'string' || !key || key === '__proto__' || key === 'constructor' || key === 'prototype') return;
+      const optionError = roomOptionError(currentRoom.options, key, value);
+      if (optionError) {
+        ws.send(JSON.stringify({ type: 'error', message: serverT(currentRoom, optionError) }));
+        return;
+      }
       currentRoom.options[key] = value;
       if (key === 'isPrivate') currentRoom.isPrivate = !!value;
       broadcastRoom(currentRoom, {

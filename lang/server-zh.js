@@ -19,6 +19,8 @@ module.exports = {
   'game_started_no_swap': '游戏已经开始，不能换位',
   'host_only_settings': '只有房主可以修改设置',
   'game_started_no_settings': '游戏已开始，不能修改设置',
+  'invalid_option': '无效的设置值',
+  'options_too_large': '房间设置内容过长，请精简',
   'host_only_restart': '只有房主可以重新开局',
   'game_not_playing': '游戏尚未开始',
   'host_only_return_midgame': '对局进行中只有房主可以返回房间',

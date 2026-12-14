@@ -1219,13 +1219,13 @@ wss.on('connection', (ws) => {
     if (type === 'create_room') {
       const { game, lang } = data || {};
       if (typeof game !== 'string' || !gameRegistry[game]) {
-        ws.send(JSON.stringify({ type: 'error', message: serverT(currentRoom, 'invalid_game_type') }));
+        ws.send(JSON.stringify({ type: 'error', message: serverT(lang ? { _lang: supportedLang(lang) } : currentRoom, 'invalid_game_type') }));
         return;
       }
       if (currentRoom) leaveCurrentRoom();
       const result = createRoom(ws, game, supportedLang(lang));
       if (!result) {
-        ws.send(JSON.stringify({ type: 'error', message: serverT(currentRoom, 'create_room_failed') }));
+        ws.send(JSON.stringify({ type: 'error', message: serverT(lang ? { _lang: supportedLang(lang) } : currentRoom, 'create_room_failed') }));
         return;
       }
       currentRoomId = result.roomId;

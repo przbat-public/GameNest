@@ -50,3 +50,18 @@ test('join_room errors are in the joining client\'s language', async () => {
     await srv.stop();
   }
 });
+
+test('create_room errors are in the creator\'s language', async () => {
+  const srv = await startServer();
+  let c;
+  try {
+    c = await connect(srv);
+    c.send('create_room', { game: 'no-such-game', lang: 'en' });
+    assert.equal((await c.waitFor('error')).message, en.invalid_game_type);
+    c.send('create_room', { game: 'no-such-game', lang: 'zh' });
+    assert.equal((await c.waitFor('error')).message, zh.invalid_game_type);
+  } finally {
+    if (c) await c.close();
+    await srv.stop();
+  }
+});

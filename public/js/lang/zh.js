@@ -930,6 +930,7 @@
     'bt_new_round': '新的一轮，自由出牌',
     'bt_play': '出牌',
     'bt_pass': '不出',
+    'bt_clear': '重选',
     'bt_invalid_combo': '无效牌型',
     'bt_hint_free': '✓ 自由出牌',
     'bt_hint_can_beat': '✓ 能打过',

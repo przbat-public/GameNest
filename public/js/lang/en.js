@@ -930,6 +930,7 @@
     'bt_new_round': 'New round, free play',
     'bt_play': 'Play',
     'bt_pass': 'Pass',
+    'bt_clear': 'Clear',
     'bt_invalid_combo': 'Invalid combo',
     'bt_hint_free': '✓ Free play',
     'bt_hint_can_beat': '✓ Can beat',

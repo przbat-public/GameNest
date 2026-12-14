@@ -70,3 +70,17 @@ test('renderer canBeat matches the server on random plays', () => {
   }
   assert.ok(compared > 3000);
 });
+
+// _t() returns the key itself when it is missing, so a missing bt_* key shows up as raw text.
+test('every bt_* key the renderer uses exists in the zh and en packs', () => {
+  const langSandbox = { window: {}, localStorage: { getItem: () => null, setItem: () => {} } };
+  for (const lang of ['zh', 'en']) {
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'lang', lang + '.js'), 'utf8'), langSandbox);
+  }
+  const keys = Array.from(new Set(source.match(/'bt_[a-z0-9_]+'/g).map((k) => k.slice(1, -1))));
+  assert.ok(keys.includes('bt_play'));
+  for (const lang of ['zh', 'en']) {
+    const pack = langSandbox.window.__LANG[lang];
+    assert.deepEqual(keys.filter((k) => typeof pack[k] !== 'string'), [], lang + ' pack is missing keys');
+  }
+});

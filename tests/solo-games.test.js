@@ -42,3 +42,17 @@ test('solo sheeptile: a full slot ends the game as a loss', () => {
   if (s.players[0].eliminated) assert.equal(s.winner, -2, 'a failed solo run is not reported as a win');
   else assert.equal(s.winner, 0);
 });
+
+test('solo sudoku: running out of lives ends the game as a loss, not a draw', () => {
+  const su = require('../games/sudoku');
+  const s = su.createState();
+  su.initGame(s, 1);
+  let cell = null;
+  for (let r = 0; r < 9 && !cell; r++)
+    for (let c = 0; c < 9 && !cell; c++)
+      if (s.puzzle[r][c] === 0) cell = { row: r, col: c };
+  const wrong = s.solution[cell.row][cell.col] % 9 + 1;
+  for (let i = 0; i < 3 && s.winner === null; i++) su.handleMove({ row: cell.row, col: cell.col, val: wrong }, s, 0);
+  assert.ok(s.eliminated[0], 'three wrong digits knock the only player out');
+  assert.equal(s.winner, -2, 'a failed solo run is a loss (-2), not a draw (-1)');
+});

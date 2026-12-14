@@ -15,6 +15,7 @@ const MIN_TURNS = 6;           // 自动轮数下一局至少画这么多回合�
 const MAX_STROKE_PTS = 600;    // 单条 stage_stroke 的点数上限（客户端每 ~50ms 发一段，远小于此）
 const MAX_STAGE_STROKES = 6000; // 一回合画布上的笔段上限，防止恶意客户端撑爆内存/广播
 const MAX_CUSTOM_WORD_LEN = 30; // longer custom words are dropped (room for phrases like "hulajnoga elektryczna")
+const CUSTOM_WORD_SEP_RE = /[,，、;；\r\n]+|(?<=\p{Script=Han})\s+(?=\p{Script=Han})/u;
 
 // 每人当画家的次数 → 总回合数
 function totalRoundsFor(options, playerCount) {
@@ -36,10 +37,11 @@ function buildWordPool(options, lang) {
     const words = (useEn && cat.wordsEn && cat.wordsEn.length > 0) ? cat.wordsEn : cat.words;
     pool.push(...words);
   }
-  // Custom words: separated by commas, semicolons or new lines (never spaces, so phrases like
-  // "polar bear" stay whole); whitespace inside a phrase is collapsed; deduplicated
+  // Custom words: separated by commas, semicolons or new lines, so phrases like "polar bear" stay
+  // whole. Whitespace between two Han characters still separates (「螺蛳粉 显眼包」 is two words, as
+  // before). Whitespace inside a phrase is collapsed; duplicates are dropped.
   if (typeof options.customWords === 'string' && options.customWords.trim()) {
-    options.customWords.split(/[,，、;；\r\n]+/).forEach(w => {
+    options.customWords.split(CUSTOM_WORD_SEP_RE).forEach(w => {
       const t = w.normalize('NFC').replace(/\s+/g, ' ').trim();
       if (t && t.length <= MAX_CUSTOM_WORD_LEN && !pool.includes(t)) pool.push(t);
     });

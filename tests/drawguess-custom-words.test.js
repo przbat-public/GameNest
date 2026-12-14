@@ -34,6 +34,12 @@ test('custom words are split on commas and new lines, never on spaces', () => {
   assert.deepEqual(customPool('Polar Bear\nIce Cream'), ['Polar Bear', 'Ice Cream']);
 });
 
+test('custom words: whitespace between two Han characters still separates (upstream behaviour)', () => {
+  assert.deepEqual(customPool('螺蛳粉 显眼包\n电动车'), ['螺蛳粉', '显眼包', '电动车']);
+  // Latin phrases and mixed Latin/Han phrases stay whole
+  assert.deepEqual(customPool('AI 机器人, Pałac Kultury'), ['AI 机器人', 'Pałac Kultury']);
+});
+
 test('custom words: whitespace is trimmed and collapsed, semicolons and Chinese commas separate too', () => {
   assert.deepEqual(
     customPool('  lody   waniliowe ;hulajnoga elektryczna\r\n\n przedszkolanka；żółw,,żółw'),

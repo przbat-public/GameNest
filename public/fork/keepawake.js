@@ -11,13 +11,21 @@
 //    and, instead of `loop`, jumps back before the clip ends;
 //  - Chrome (VideoWakeLock) needs audio with volume > 0, or a video covering
 //    at least 20% of the viewport.
+// Side effect: while the unmuted clip plays, the page holds the audio focus,
+// so iOS stops music playing in other apps and Android may duck it.
 // The clips are black, silent and 2 s long (Chrome shows no media
-// notification for audio shorter than 5 s). They were made with:
+// notification for audio shorter than 5 s). With ffmpeg 9.0.1 these
+// commands rebuild them byte for byte:
 //   ffmpeg -f lavfi -i color=c=black:s=64x64:r=10:d=2 \
 //     -f lavfi -i anullsrc=channel_layout=mono:sample_rate=44100 -t 2 \
-//     -c:v libx264 -profile:v baseline -pix_fmt yuv420p -tune stillimage \
-//     -c:a aac -b:a 24k -movflags +faststart keepawake.mp4
-//   (keepawake.webm: the same with -c:v libvpx -c:a libopus at 48 kHz)
+//     -c:v libx264 -profile:v baseline -level 3.0 -pix_fmt yuv420p -tune stillimage \
+//     -bsf:v filter_units=remove_types=6 -c:a aac -b:a 24k \
+//     -fflags +bitexact -flags:v +bitexact -flags:a +bitexact \
+//     -movflags +faststart keepawake.mp4
+//   ffmpeg -f lavfi -i color=c=black:s=64x64:r=10:d=2 \
+//     -f lavfi -i anullsrc=channel_layout=mono:sample_rate=48000 -t 2 \
+//     -c:v libvpx -b:v 50k -g 20 -c:a libopus -b:a 6k \
+//     -fflags +bitexact -flags:v +bitexact -flags:a +bitexact keepawake.webm
 (function () {
   'use strict';
   if (window.__forkKeepAwake) return; // already running in this page

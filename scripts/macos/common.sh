@@ -28,6 +28,15 @@ require_macos() {
   fi
 }
 
+# Under sudo HOME is still the user's, so the plist and log folder would end up
+# root-owned in the user's Library (the job could not write its logs) while
+# launchctl targets gui/0. The LaunchAgent belongs to the logged-in user.
+refuse_root() {
+  if [ "$(id -u)" = 0 ]; then
+    die 'do not run this with sudo or as root: the LaunchAgent belongs to your user account. Run it again without sudo.'
+  fi
+}
+
 # Prints the absolute path of the real node binary. Version managers (Volta, asdf,
 # nodenv...) put a shim on PATH that needs the login shell's environment, which
 # launchd does not provide, so node itself is asked where its binary is.
@@ -55,12 +64,26 @@ resolve_node() {
   printf '%s\n' "$real"
 }
 
-# IPv4 addresses other devices on the LAN can reach (no loopback, VPN tunnels,
-# Internet Sharing bridges or point-to-point /32 links).
+# IPv4 addresses other devices on the LAN can reach (no loopback, VPN tunnels or
+# point-to-point /32 links). A bridge counts only as the Mac's own Internet Sharing
+# hotspot: a private address and a physical member (en*, ap*). That leaves out the NAT
+# bridges of virtual machines (vmenet* members only) and the Thunderbolt Bridge's
+# self-assigned 169.254 address.
 lan_ips() {
   ifconfig 2>/dev/null | awk '
-    /^[^ \t]/ { iface = $1; sub(/:$/, "", iface) }
-    $1 == "inet" && $4 != "0xffffffff" && iface !~ /^(lo|utun|ipsec|ppp|gif|stf|bridge|awdl|llw|anpi|vmenet)/ { print $2 }
+    function flush_bridge() {
+      if (shared) printf "%s", bridge_ips
+      bridge_ips = ""
+      shared = 0
+    }
+    /^[^ \t]/ { flush_bridge(); iface = $1; sub(/:$/, "", iface); next }
+    iface ~ /^bridge/ {
+      if ($1 == "member:" && $2 !~ /^vmenet/) shared = 1
+      if ($1 == "inet" && $4 != "0xffffffff" && $2 ~ /^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/) bridge_ips = bridge_ips $2 "\n"
+      next
+    }
+    $1 == "inet" && $4 != "0xffffffff" && iface !~ /^(lo|utun|ipsec|ppp|gif|stf|awdl|llw|anpi|vmenet)/ { print $2 }
+    END { flush_bridge() }
   ' || true
 }
 

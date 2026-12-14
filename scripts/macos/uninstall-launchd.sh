@@ -18,6 +18,7 @@ for arg in "$@"; do
 done
 
 require_macos
+refuse_root
 
 if [ "$DRY_RUN" = 1 ]; then
   echo 'Dry run: nothing is changed.'

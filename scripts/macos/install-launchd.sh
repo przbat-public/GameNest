@@ -65,6 +65,7 @@ if [ -n "$PORT_ARG" ]; then
 fi
 
 require_macos
+refuse_root
 if [ ! -f "$REPO_ROOT/server.js" ]; then
   die "server.js not found in $REPO_ROOT"
 fi

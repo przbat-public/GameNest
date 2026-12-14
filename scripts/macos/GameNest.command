@@ -29,7 +29,12 @@ fi
 
 port="${PORT:-$DEFAULT_PORT}"
 echo "Starting GameNest from $REPO_ROOT"
-echo "Players open (if port $port is taken, the server picks the next one and prints it below):"
+if [ -n "${PORT+set}" ]; then
+  # server.js treats any PORT in the environment as fixed and exits if it is taken.
+  echo "Players open (GameNest stops if port $port is taken):"
+else
+  echo "Players open (if port $port is taken, the server picks the next one and prints it below):"
+fi
 print_urls "$port"
 echo 'Keep this window open. Press Ctrl+C or close the window to stop GameNest.'
 echo

@@ -40,7 +40,7 @@ function buildWordPool(options, lang) {
   // "polar bear" stay whole); whitespace inside a phrase is collapsed; deduplicated
   if (typeof options.customWords === 'string' && options.customWords.trim()) {
     options.customWords.split(/[,，、;；\r\n]+/).forEach(w => {
-      const t = w.replace(/\s+/g, ' ').trim();
+      const t = w.normalize('NFC').replace(/\s+/g, ' ').trim();
       if (t && t.length <= MAX_CUSTOM_WORD_LEN && !pool.includes(t)) pool.push(t);
     });
   }
@@ -110,10 +110,14 @@ exports.createState = () => ({
 // 所以「長頸鹿」「长颈鹿」「Spider Man」「spider-man」都算对
 // Diacritics are folded too (NFD, drop combining marks, plus ł which has no decomposition), so "zolw"
 // matches "żółw"; Han characters have no decomposition and are unaffected.
+// Punctuation is every Unicode \p{P} plus ` and ~ (Unicode symbols): a guess may leave it out and the
+// guesser's mask shows it, so "AC/DC" accepts "acdc" and an en dash accepts a typed hyphen.
+const PUNCT_RE = /[\p{P}`~～]/u;
+const SPACE_OR_PUNCT_RE = /[\s\p{P}`~～]+/gu;
 function normalizeWord(value) {
   return toSimplified(String(value || '').normalize('NFKC'))
     .normalize('NFD').replace(/\p{M}/gu, '')
-    .replace(/[\s\-_.,'"`·・!?！？。，、～~]+/g, '')
+    .replace(SPACE_OR_PUNCT_RE, '')
     .toLowerCase()
     .replace(/ł/g, 'l');
 }
@@ -121,7 +125,7 @@ function normalizeWord(value) {
 // Guesser's hint: one blank per letter. Gaps between words (an ideographic space, which browsers do not
 // collapse like a plain space) and punctuation such as hyphens stay visible.
 function wordMask(word) {
-  return Array.from(String(word || '')).map(ch => (/\s/.test(ch) ? '\u3000' : /\p{P}/u.test(ch) ? ch : '＿')).join(' ');
+  return Array.from(String(word || '')).map(ch => (/\s/.test(ch) ? '\u3000' : PUNCT_RE.test(ch) ? ch : '＿')).join(' ');
 }
 
 // Seconds allowed for the current phase/step (0 = no limit). The module owns state.stepDeadline:

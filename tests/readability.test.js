@@ -53,10 +53,26 @@ function luminance(rgb) {
   return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
 }
 
+// fg and bg are CSS colour strings or [r, g, b] arrays.
 function contrast(fg, bg) {
-  const a = luminance(parseHex(fg));
-  const b = luminance(parseHex(bg));
+  const a = luminance(Array.isArray(fg) ? fg : parseHex(fg));
+  const b = luminance(Array.isArray(bg) ? bg : parseHex(bg));
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+// An rgba() colour painted over an opaque background colour.
+function composite(rgba, bg) {
+  const m = /^rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)$/.exec(String(rgba).trim());
+  if (!m) throw new Error('unsupported translucent colour: ' + rgba);
+  const alpha = Number(m[4]);
+  const under = parseHex(bg);
+  return [1, 2, 3].map((i, k) => Math.round(Number(m[i]) * alpha + under[k] * (1 - alpha)));
+}
+
+// Value of a declaration in a CSS declaration list ("a:b;c:d").
+function cssProp(style, name) {
+  const m = new RegExp('(?:^|;)\\s*' + name + '\\s*:\\s*([^;]+)').exec(style);
+  return m ? m[1].trim() : null;
 }
 
 // Backgrounds that muted text is drawn on: the page (--bg), cards and panels (--surface),
@@ -92,14 +108,10 @@ function tutorialStyles() {
   const body = /style="([^"]*)">'\s*\+\s*s\.p\s*\+/.exec(tutorialsSrc);
   assert.ok(card, 'tutorial card markup found in tutorials.js');
   assert.ok(body, 'tutorial section body markup found in tutorials.js');
-  const prop = (style, name) => {
-    const m = new RegExp('(?:^|;)\\s*' + name + '\\s*:\\s*([^;]+)').exec(style);
-    return m ? m[1].trim() : null;
-  };
   return {
-    background: prop(card[1], 'background'),
-    color: prop(body[1], 'color'),
-    fontSize: prop(body[1], 'font-size'),
+    background: cssProp(card[1], 'background'),
+    color: cssProp(body[1], 'color'),
+    fontSize: cssProp(body[1], 'font-size'),
   };
 }
 
@@ -116,4 +128,24 @@ test('tutorials: section body text is larger than the old 14px', () => {
   const px = /^(\d+(?:\.\d+)?)px$/.exec(s.fontSize || '');
   assert.ok(px, 'tutorial body font-size is set in px, got ' + s.fontSize);
   assert.ok(Number(px[1]) >= 15, 'tutorial body font-size is ' + s.fontSize + ', want at least 15px');
+});
+
+// Draw & Guess word-pick buttons: the length chip ("4字") is small text on a translucent gold tint,
+// and the tint sits on the button's vertical gradient. Check the chip over every gradient stop.
+test('drawguess: word-pick length chip reaches WCAG AA contrast over the button gradient', () => {
+  const src = fs.readFileSync(path.join(PUBLIC_DIR, 'js', 'renderers', 'drawguess.js'), 'utf8');
+  const pick = /'\.dg-pick\{([^}]*)\}/.exec(src);
+  const chip = /'\.dg-pick span\{([^}]*)\}/.exec(src);
+  assert.ok(pick && chip, '.dg-pick and .dg-pick span rules found in drawguess.js');
+  const gradient = /linear-gradient\(([^)]*)\)/.exec(cssProp(pick[1], 'background') || '');
+  assert.ok(gradient, '.dg-pick background is a linear-gradient, got ' + cssProp(pick[1], 'background'));
+  const stops = gradient[1].split(',').map((s) => s.trim().split(/\s+/)[0]).filter((s) => s.charAt(0) === '#');
+  assert.ok(stops.length >= 2, '.dg-pick gradient has colour stops, got ' + gradient[1]);
+  const color = cssProp(chip[1], 'color');
+  const tint = cssProp(chip[1], 'background');
+  const failures = stops
+    .map((stop) => ({ stop, ratio: contrast(color, composite(tint, stop)) }))
+    .filter((r) => r.ratio < AA_NORMAL_TEXT)
+    .map((r) => tint + ' over ' + r.stop + ': ' + r.ratio.toFixed(2) + ':1');
+  assert.deepEqual(failures, [], '.dg-pick span ' + color + ' (' + resolve(color) + ') is below ' + AA_NORMAL_TEXT + ':1 on');
 });

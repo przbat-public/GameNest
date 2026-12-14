@@ -8,14 +8,16 @@ exports.maxPlayers = 6;
 function createDeck(playerCount) {
   playerCount = playerCount || 2;
   const deck = [];
-  // Official deck: 6 explode, 4 defuse, (4 nope — omitted), 4 attack, 4 skip, 4 shuffle,
-  // 4 favor, 4 steal, 5 future. Scale non-essential cards for larger groups.
+  // Official deck (Original Edition, 2-5 players): 4 explode, 6 defuse, (5 nope — omitted),
+  // 4 attack, 4 skip, 4 shuffle, 4 favor, 5 future (+ cat cards; here 4 steal).
+  // Scale non-essential cards for larger groups.
   const scale = Math.max(1, Math.ceil(playerCount / 2));
 
-  // Exploding Kittens (official: 6)
+  // Exploding Kittens (official: 4; initGame uses players - 1, so 6 players need 5)
   for (let i = 0; i < 6; i++) deck.push({ type: 'explode', id: 'explode-' + i });
-  // Defuses (official: 4)
-  for (let i = 0; i < 4; i++) deck.push({ type: 'defuse', id: 'defuse-' + i });
+  // Defuses (official: 6 for 2-5 players; the Party Pack's 4-7 player deck has 7, used for 6)
+  const defuseCount = playerCount > 5 ? 7 : 6;
+  for (let i = 0; i < defuseCount; i++) deck.push({ type: 'defuse', id: 'defuse-' + i });
   // Nope is left out: this version has no reaction window, so it would be a dead card
   // Attack (official: 4)
   for (let i = 0; i < 4 * scale; i++) deck.push({ type: 'attack', id: 'attack-' + i });
@@ -69,7 +71,7 @@ function initGame(state, playerCount) {
   let remaining = deck.filter(c => c.type !== 'explode' && c.type !== 'defuse');
   shuffle(remaining);
 
-  // Official rule: deal 4 cards to each player, then give each 1 defuse.
+  // Deal 4 cards to each player (official: 7), then give each 1 defuse.
   state.hands = [];
   for (let i = 0; i < playerCount; i++) {
     state.hands[i] = remaining.splice(0, 4);
@@ -82,8 +84,9 @@ function initGame(state, playerCount) {
   for (let i = 0; i < playerCount - 1; i++) {
     remaining.push(explodes[i]);
   }
-  // Shuffle remaining defuses into deck
-  remaining.push(...defuses);
+  // Shuffle the spare defuses into the deck. Official rule: with 2-3 players only 2 go back
+  // and the rest are removed; with more players at most 2 are left over anyway.
+  remaining.push(...defuses.slice(0, 2));
   shuffle(remaining);
 
   state.deck = remaining;

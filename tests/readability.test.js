@@ -77,29 +77,33 @@ function cssProp(style, name) {
 
 // Backgrounds that muted text is drawn on: the page (--bg), cards and panels (--surface),
 // highlighted panels (--accent-dim, e.g. Exploding Kittens "see the future", Da Vinci drawn tile),
-// plus every `background: var(--x)` that shares a style.css rule with `color: var(--text-muted)`
-// (e.g. .res-tag on --border, .room-id-badge on --bg).
+// plus every `background: var(--x)` or `var(--x, fallback)` that shares a style.css rule with
+// `color: var(--text-muted)` (e.g. .res-tag on --border, .room-id-badge on --bg).
+// Returns the background expressions and the number of muted-text rules seen.
 function mutedTextBackgrounds() {
-  const found = new Set(['--surface', '--bg', '--accent-dim']);
+  const found = new Set(['var(--surface)', 'var(--bg)', 'var(--accent-dim)']);
+  let rules = 0;
   const ruleRe = /\{([^{}]*)\}/g;
   let rule;
   while ((rule = ruleRe.exec(css))) {
     const body = rule[1];
-    if (!/(?:^|[;\s])color\s*:\s*var\(--text-muted\)/.test(body)) continue;
-    const bg = /background(?:-color)?\s*:\s*var\((--[\w-]+)\)/.exec(body);
+    if (!/(?:^|[;\s])color\s*:\s*var\(\s*--text-muted\s*[,)]/.test(body)) continue;
+    rules++;
+    const bg = /background(?:-color)?\s*:\s*(var\(\s*--[\w-]+\s*(?:,[^;)]*)?\))/.exec(body);
     if (bg) found.add(bg[1]);
   }
-  return Array.from(found);
+  return { backgrounds: Array.from(found), rules };
 }
 
 test('style.css: --text-muted reaches WCAG AA contrast on every background it is used on', () => {
   assert.ok(VARS['--text-muted'], '--text-muted is defined in :root');
-  const backgrounds = mutedTextBackgrounds();
-  assert.ok(backgrounds.includes('--border'), 'found .res-tag (muted text on --border)');
-  const failures = backgrounds
-    .map((bg) => ({ bg, colour: VARS[bg], ratio: contrast('var(--text-muted)', 'var(' + bg + ')') }))
+  const scan = mutedTextBackgrounds();
+  // Guards the scan itself: style.css has many muted-text rules, so finding none means the regex broke.
+  assert.ok(scan.rules > 0, 'found style.css rules with color: var(--text-muted)');
+  const failures = scan.backgrounds
+    .map((bg) => ({ bg, ratio: contrast('var(--text-muted)', bg) }))
     .filter((r) => r.ratio < AA_NORMAL_TEXT)
-    .map((r) => r.bg + ' ' + r.colour + ': ' + r.ratio.toFixed(2) + ':1');
+    .map((r) => r.bg + ' ' + resolve(r.bg) + ': ' + r.ratio.toFixed(2) + ':1');
   assert.deepEqual(failures, [], '--text-muted ' + VARS['--text-muted'] + ' is below ' + AA_NORMAL_TEXT + ':1 on');
 });
 
@@ -125,9 +129,11 @@ test('tutorials: section body text reaches WCAG AA contrast on the tutorial card
 
 test('tutorials: section body text is larger than the old 14px', () => {
   const s = tutorialStyles();
-  const px = /^(\d+(?:\.\d+)?)px$/.exec(s.fontSize || '');
-  assert.ok(px, 'tutorial body font-size is set in px, got ' + s.fontSize);
-  assert.ok(Number(px[1]) >= 15, 'tutorial body font-size is ' + s.fontSize + ', want at least 15px');
+  // The tutorial overlay and its ancestors set no font-size, so em and rem mean the 16px browser default.
+  const size = /^(\d+(?:\.\d+)?|\.\d+)(px|em|rem)$/.exec(s.fontSize || '');
+  assert.ok(size, 'tutorial body font-size is set in px, em or rem, got ' + s.fontSize);
+  const px = Number(size[1]) * (size[2] === 'px' ? 1 : 16);
+  assert.ok(px >= 15, 'tutorial body font-size is ' + s.fontSize + ' (' + px + 'px), want at least 15px');
 });
 
 // Draw & Guess word-pick buttons: the length chip ("4字") is small text on a translucent gold tint,

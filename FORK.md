@@ -5,10 +5,12 @@
 tablets and phones. It stays a thin overlay close to upstream: generic fixes go to upstream as
 pull requests first, fork-only features live in new files (`fork/`, `public/fork/`,
 `scripts/macos/`, `docs/pl/`), and family content and data stay out of this public repository
-(`content/` and `data/` are gitignored). Every upstream file changed by this fork is listed by
-`git diff --stat fork-base-v2.4.0..` and the fork-only files are listed below, as the
-modification notice required by Apache-2.0 §4(b). The rest of this document is in Polish;
-agent guidelines are in [AGENTS.md](AGENTS.md), the host manual in [docs/pl/HOST.md](docs/pl/HOST.md).
+(`content/` and `data/` are gitignored). As the modification notice required by Apache-2.0
+§4(b), `git diff --stat --diff-filter=M master...HEAD` lists the upstream files this fork
+changes (relative to the last upstream commit merged into the fork; `master` tracks upstream),
+`--diff-filter=A` lists the files it adds, and the fork-only files are listed below. The rest
+of this document is in Polish; agent guidelines are in [AGENTS.md](AGENTS.md), the host manual
+in [docs/pl/HOST.md](docs/pl/HOST.md).
 
 ---
 
@@ -72,7 +74,23 @@ Te pliki nie istnieją w upstream. Pliki w `fork/` i `public/fork/` mają dodatk
 | `public/fork/keepawake.js`, `keepawake.mp4`, `keepawake.webm` | Ekran tabletu nie gaśnie w pokoju gry przez `http` |
 | `scripts/macos/*` | Gospodarz na Macu: `GameNest.command`, `install-launchd.sh`, `status.sh`, `uninstall-launchd.sh`, `common.sh` |
 | `tests/fork-keepawake.test.js`, `tests/fork-syntax.test.js`, `tests/macos-scripts.test.js` | Testy plików forka |
+| `tests/family/`, `tools/perf/` | Testy regresji z harnessów przeglądu (konwencja `todo`) i narzędzia wydajności. Zadanie T0.5, gałąź `t0/harness`; jeszcze nie scalone. |
 | `FORK.md`, `AGENTS.md`, `CLAUDE.md`, `docs/pl/` | Dokumentacja forka |
+
+### Pliki upstream zmienione tylko dla forka
+
+Oprócz poprawek przeznaczonych do upstream fork zmienia w plikach upstream tylko te miejsca
+(dwa pierwsze to haki z budżetu). Przy synchronizacji sprawdź je w pierwszej kolejności:
+
+| Plik | Zmiana |
+|---|---|
+| `server.js` | Hak `fork/index.js` (linia 11) |
+| `public/game.html` | `<script src="/fork/boot.js" defer>` |
+| `.gitignore` | Odblokowane `AGENTS.md` i `CLAUDE.md`; dodane `/content/` i `/data/` |
+| `scripts/run-tests.js` | `npm test` uruchamia też `tests/family/*.test.js` (T0.5, gałąź `t0/harness`; jeszcze nie scalone) |
+
+Pozostałe zmiany w plikach upstream to poprawki przeznaczone do PR-ów (patrz „Kolejność PR-ów
+do upstream”).
 
 ## Gałęzie, tagi, remote'y
 
@@ -80,7 +98,7 @@ Te pliki nie istnieją w upstream. Pliki w `fork/` i `public/fork/` mają dodatk
 |---|---|
 | `upstream` | Remote `https://github.com/absswds/GameNest.git` |
 | `origin` | Ten publiczny fork na GitHubie |
-| `fork-base-v2.4.0` | Tag na `2b3502e`, ostatni commit upstream (v2.4.0+) przed zmianami forka. Punkt odniesienia dla `git diff fork-base-v2.4.0..`. |
+| `fork-base-v2.4.0` | Tag na `2b3502e`, ostatni commit upstream (v2.4.0+) przed zmianami forka. Punkt startu forka; jako punkt odniesienia dla `git diff` wystarcza tylko do pierwszej synchronizacji (patrz „Licencja…”). |
 | `master` | Śledzi `upstream/master`. Nie ma własnych commitów forka; przy synchronizacji tylko `--ff-only`. |
 | `tydzien-0` | Gałąź integracyjna Tygodnia 0: wszystkie zmiany forka. Dziś to ona jest wybrana w głównej kopii na Macu. |
 | `t0/<zadanie>`, później `m1/<zadanie>` itd. | Gałęzie robocze jednego zadania, scalane do gałęzi integracyjnej etapu |
@@ -89,7 +107,10 @@ Uwagi:
 
 - CI (`ci.yml`) uruchamia się przy pushu do `master` i przy pull requestach. Żeby CI sprawdziło
   `tydzien-0`, otwórz w forku PR `tydzien-0` → `master` (jako szkic; nie scalaj go, dopóki
-  `master` ma zostać kopią upstream).
+  `master` ma zostać kopią upstream). **Uwaga:** w PR-ze z forka GitHub domyślnie ustawia
+  „base repository” na `absswds/GameNest`. Zmień je na ten fork, inaczej powstanie PR do
+  upstream z kilkudziesięcioma commitami forka. Alternatywa bez PR-a: osobny workflow tylko w
+  forku (nowy plik) z `push: branches: [tydzien-0]`.
 - `master` nie ma strażników workflowów (są tylko w gałęziach forka). Dopóki upstream nie
   przyjmie PR-a ze strażnikami:
   - nie wypychaj tagów upstream `v*` do `origin`: tag wskazuje commit upstream bez strażnika, więc
@@ -134,8 +155,10 @@ Co miesiąc albo po każdym wydaniu upstream. Budżet: 2–4 h. Potrzebny intern
    ```bash
    grep -n "require('./fork')" server.js
    grep -n 'fork/boot.js' public/game.html
-   git diff --stat master..HEAD     # ślad forka względem nowego upstream
+   git diff --stat master...HEAD    # ślad forka względem nowego upstream
    ```
+   Porównaj ślad z tabelą „Pliki upstream zmienione tylko dla forka”. Pliki z przyjętych PR-ów
+   powinny z niego zniknąć.
 6. **Testy.**
    ```bash
    npm ci                      # tylko jeśli zmienił się package-lock.json (wymaga internetu)
@@ -172,22 +195,31 @@ Testy z `tests/helpers/server.js` wymagają najpierw szwu testowego.
 | 5 | Rdzeń i18n dla N języków | M2 |
 
 Przed PR-em Kalamburów: `games/drawguess.js` używa wyrażeń `\p{...}`, a według
-`bots/undercover.js:36` Node w aplikacji na Androida ich nie obsługuje (brak pełnego ICU), więc
-moduł mógłby nie wczytać się na Androidzie. Trzeba to zastąpić jawnymi zakresami znaków
-(patrz „Otwarte decyzje”). Commity forka (`fork/`, `public/fork/`, `scripts/macos/`, hak w
-`server.js` i `game.html`) nie idą do upstream.
+`bots/undercover.js:36` Node w aplikacji na Androida ich nie obsługuje (brak pełnego ICU).
+`server.js` wczytuje przy starcie wszystkie `games/*.js` bez `try/catch`, więc APK z tym kodem
+prawdopodobnie w ogóle by nie wystartował (nie tylko Kalambury). Trzeba to zastąpić jawnymi
+zakresami znaków (patrz „Otwarte decyzje”). Na Macu problemu nie ma.
+
+Commity forka (`fork/`, `public/fork/`, `scripts/macos/`, hak w `server.js` i `game.html`,
+dokumentacja forka) nie idą do upstream.
 
 ## Licencja i informacja o modyfikacjach (Apache-2.0 §4(b))
 
 - GameNest jest na licencji Apache-2.0. `LICENSE` i `NOTICE` zostają bez zmian i są
   rozpowszechniane razem z forkiem.
-- Pliki upstream zmienione w tym forku wypisuje:
+- Ślad forka liczymy względem ostatniego commita upstream scalonego do forka. `master` śledzi
+  upstream, więc służą do tego trzy kropki (`master...HEAD`, punkt bazowy to wspólny przodek):
   ```bash
-  git diff --stat fork-base-v2.4.0..
+  git diff --stat --diff-filter=M master...HEAD   # pliki upstream zmienione w tym forku
+  git diff --stat --diff-filter=A master...HEAD   # pliki dodane przez fork (także te dla PR-ów)
   ```
+  Z remote'em `upstream` to samo daje `upstream/master...HEAD`. Do pierwszej synchronizacji
+  wynik jest taki sam jak dla `fork-base-v2.4.0..HEAD`. Po scaleniu nowszego upstream
+  porównanie z tagiem pokazałoby też zmiany samego upstream, więc go nie używaj.
   Historia Gita przy każdym pliku pokazuje, co i dlaczego zmieniono.
 - Nowe pliki forka są wymienione w tabeli „Pliki tylko w forku”; te w `fork/` i `public/fork/`
-  mają nagłówek „Fork-only”.
+  mają nagłówek „Fork-only”. Zmiany forka w plikach upstream wymienia tabela „Pliki upstream
+  zmienione tylko dla forka”.
 - Kod z zewnątrz: tylko na zgodnej licencji (MIT, BSD, Apache) i z wpisem w `NOTICE`. Z
   repozytoriów bez licencji lub na GPL/AGPL bierzemy tylko zasady gier.
 - To notatka o zgodności, nie porada prawna.
@@ -210,16 +242,16 @@ moduł mógłby nie wczytać się na Androidzie. Trzeba to zastąpić jawnymi za
 
 ## Status Tygodnia 0
 
-Stan gałęzi `tydzien-0` (oraz `t0/docs` dla dokumentacji). „Do sprawdzenia na urządzeniu”
+Stan gałęzi `tydzien-0` razem z tą dokumentacją. „Do sprawdzenia na urządzeniu”
 znaczy: testy automatyczne przechodzą, brakuje próby na prawdziwym iPadzie lub tablecie.
 
 | # | Zadanie | Status | Uwagi |
 |---|---|---|---|
-| T0.1 | Hydraulika forka | Zrobione; akcja właściciela | Remote `upstream` i tag `fork-base-v2.4.0` istnieją lokalnie. Strażniki workflowów: `63b069d`. `FORK.md`: ta gałąź. **Właściciel:** wypchnąć tag i gałąź, włączyć Actions w forku, sprawdzić, że tag testowy nie tworzy wydania ani APK. |
+| T0.1 | Hydraulika forka | Zrobione; akcja właściciela | Remote `upstream` i tag `fork-base-v2.4.0` istnieją lokalnie. Strażniki workflowów: `63b069d`. `FORK.md`: ta gałąź. **Właściciel:** wypchnąć tag i gałąź, włączyć Actions w forku, sprawdzić, że tag testowy (np. `v0.0.0-test`) **na commicie z `tydzien-0`** nie tworzy wydania ani APK, potem usunąć ten tag (lokalnie i na GitHubie). Tag na `master` nie ma strażnika (patrz „Gałęzie…”). |
 | T0.2 | Lockfile | Zrobione | `7c40e34`: 95 adresów npmmirror → npmjs, `.npmrc`, `.nvmrc` (22), strażnik w CI. `npm ci` działa na npm 12. Job na Node 18 był już w CI upstream; lokalnie nie ma Node 18, więc sprawdzi go dopiero CI forka. |
 | T0.3 | Wytyczne dla agentów | Zrobione | `AGENTS.md`, `CLAUDE.md` (`@AGENTS.md`), odblokowane w `.gitignore`. `.claude/settings.json` celowo nie powstał: dopiero po przejrzeniu przez właściciela. |
 | T0.4 | Prywatność treści | Zrobione | `content/` i `data/` w `.gitignore`; sekcja wyżej. |
-| T0.5 | Harnessy w `tests/family/` | Nie zrobione | Gałąź `t0/harness` nie ma jeszcze commitów. |
+| T0.5 | Harnessy w `tests/family/` | W toku na gałęzi `t0/harness` (jeszcze nie scalone) | `tests/family/` z testami regresji; otwarte błędy jako podtesty `todo` (nie psują `npm test`, opis w `tests/family/README.md`). `scripts/run-tests.js` uruchamia też `tests/family/*.test.js`. Narzędzia wydajności w `tools/perf/`. Po scaleniu zaktualizować ten wiersz i sekcję „Commands” w `AGENTS.md`. |
 | T0.6 | Szew testowy | Zrobione | `3f0747d`. Zamiast `require.main === module` jest `GAMENEST_NO_AUTOSTART=1`, bo `desktop-entry.js` i Android polegają na tym, że `require('./server')` startuje serwer. `PORT=0` działa; `npm test` przechodzi przy zajętym porcie 3000. |
 | T0.7 | Boty przy `swap_seat` i `start_game` | Zrobione; do sprawdzenia na urządzeniu | Najpierw czerwony test (`7616bfb`), potem `3abecf8`. Test e2e: bot po ⇅ rusza po ~1 s w UNO i Reversi. Nazwa bota idzie za botem: po ⇅ „Bot 2” może siedzieć na pierwszym miejscu. |
 | T0.8 | UNO: zapomniane UNO | Zrobione | `1e20689`: kara 2 karty, gra toczy się dalej; `{cardId, uno:true}` to jeden ruch. Przycisk UNO widać już przy 2 kartach. Kara jest automatyczna (bez „złapania”). |
@@ -228,7 +260,7 @@ znaczy: testy automatyczne przechodzą, brakuje próby na prawdziwym iPadzie lub
 | T0.11 | Keep-awake przez `http` | Zrobione; do sprawdzenia na urządzeniu; decyzja właściciela | Odstępstwo od planu: wideo jest **niewyciszone** (z cichą ścieżką dźwięku) i bez `loop`, bo wyciszone i zapętlone nie blokuje wygaszania ani w WebKit, ani w Chrome. Skutek: na iPadzie strona przejmuje sesję audio, więc **muzyka z innych aplikacji się zatrzymuje**, a w „Teraz odtwarzane” może się pojawić „GameNest”; Android może ściszać inne aplikacje. Działa po pierwszym dotknięciu, przez cały czas otwarcia strony pokoju (także w poczekalni). Sprawdzone tylko w Chromium na Macu (`pmset` pokazał „Video Wake Lock”), nie na iPadzie. |
 | T0.12 | Gospodarz na Macu v1 | Zrobione; akcja właściciela | `scripts/macos/*` i `fork/index.js`. Testowane tylko na sucho (`--dry-run`, `status.sh`, krótkie uruchomienie `GameNest.command`). Prawdziwej instalacji LaunchAgenta, restartu Maca i wznowienia po `kill` nikt jeszcze nie sprawdził. Zgoda w zaporze: ręcznie, raz. |
 | T0.13 | Drobne widoczne błędy | Zrobione | Błędy dołączania i tworzenia pokoju w języku gracza (`fc309e3`, `60c42ed`), przegrana w solo Sudoku (`e8a0e22`), 24 punkty do 6 graczy (`fe5a596`), `bt_clear` (`afb17e6`), liczby graczy w katalogu dla 24 punktów i Da Vinci (`95afa51`). |
-| T0.14 | Kalambury po polsku | Zrobione; do sprawdzenia na urządzeniu | Własne słowa dzielone po przecinku, średniku i nowej linii (spacja dzieli tylko między znakami chińskimi), do 30 znaków, maska pokazuje przerwę między słowami, „zolw” trafia „żółw”, pola zgadywania do 50 znaków. Ryzyko dla Androida: wyrażenia `\p{...}` (patrz „Kolejność PR-ów”). |
+| T0.14 | Kalambury po polsku | Zrobione; do sprawdzenia na urządzeniu | Własne słowa dzielone po przecinku, średniku i nowej linii (spacja dzieli tylko między znakami chińskimi), do 30 znaków, maska pokazuje przerwę między słowami, „zolw” trafia „żółw”, pola zgadywania do 50 znaków. Ryzyko dla Androida: wyrażenia `\p{...}` mogą zatrzymać start całego serwera w APK (patrz „Kolejność PR-ów”). |
 | T0.15 | Czytelność | Zrobione | `--text-muted` #999 → #6c6c6c (WCAG AA na jasnych tłach), tekst samouczków ciemniejszy i większy, chip długości słowa w Kalamburach. Bez zmian: arena Liar's Dice i kolor `--accent`. |
 | T0.16 | Instrukcja gospodarza i test urządzeń | Instrukcja zrobiona; test: akcja właściciela | [docs/pl/HOST.md](docs/pl/HOST.md). Wyniki testu wpisać w sekcji poniżej. |
 
@@ -258,7 +290,13 @@ Jak przygotować tablety: [docs/pl/HOST.md](docs/pl/HOST.md).
 | 4 | Zegar tabletu a Mac | Różnica w sekundach między zegarem tabletu a Maca (odliczania w grach liczą się zegarem tabletu). | | |
 | 5 | Keep-awake 10 min | Domyślna Autoblokada (np. 2 min), wejście do pokoju, jedno dotknięcie, 10 min bez dotykania. Czy ekran nie zgasł? Czy muzyka z innej aplikacji się zatrzymała? | | |
 | 6 | UNO ⇅ z botem | Pokój UNO, dodaj bota, ⇅ z botem, start. Czy bot rusza w ≤ 3 s? | | |
-| 7 | Kalambury: polskie słowa | Własne słowa „biały niedźwiedź, Pałac Kultury”: 2 hasła i widoczna przerwa w masce. Hasło „żółw”, zgadywanie „zolw”: zaliczone? | | |
+| 7 | Kalambury (Draw & Guess): polskie słowa | W poczekalni „Game Settings” → pole „Custom words” → „Save Custom Words”. Słowa „biały niedźwiedź, Pałac Kultury”: 2 hasła i widoczna przerwa w masce. Hasło „żółw”, zgadywanie „zolw”: zaliczone? | | |
+| 8 | (opcjonalnie) UNO na 3 graczy: zapomniane UNO | Ty i 2 boty. Przy 2 kartach zagraj kartę bez dotknięcia „UNO!”. Czy dostajesz 2 karty kary, a gra toczy się dalej i nikt inny nie wygrywa? | | |
+| 9 | (opcjonalnie) Exploding Kittens na 6 graczy | Ty i 5 botów; ⇅ zamień się z botem na 5. lub 6. miejscu, start. Czy masz Defuse na ręce? (Wcześniej gracze 5–6 go nie mieli.) | | |
+
+Nazwy gier i przycisków są po angielsku, bo do etapu M2 interfejs jest chiński lub angielski.
+Zapisz wersję iPadOS najstarszego iPada: Kalambury używają `overflow-wrap: anywhere`, które
+wymaga iPadOS 15.4 lub nowszego.
 
 **Mac (gospodarz):**
 
@@ -268,6 +306,9 @@ Jak przygotować tablety: [docs/pl/HOST.md](docs/pl/HOST.md).
 - [ ] Po zabiciu procesu `node` lobby wraca w ~10 s, a `server.out.log` ma nową linię
       „GameNest process … starting”.
 - [ ] Zapora: tablety łączą się przy włączonej zaporze macOS.
+- [ ] (opcjonalnie) Hotspot: przy włączonym Udostępnianiu internetu przez Wi‑Fi
+      `scripts/macos/install-launchd.sh --dry-run >/dev/null` pokazuje adres `192.168.2.x`
+      w sekcji „Players would open”.
 
 **Uwagi i wnioski dla M4:**
 
@@ -295,6 +336,15 @@ Zebrane z raportów zadań Tygodnia 0. Do rozstrzygnięcia przez właściciela.
 9. **Model gałęzi:** która gałąź jest „rodzinna” na dłużej (dziś `tydzien-0`) i czy zostaje
    domyślną na GitHubie zamiast `master`?
 10. **`NOTICE`:** dopisać linię o modyfikacjach forka, czy wystarczy ten plik?
+11. **Zapamiętane opcje pokoju:** klient gospodarza zapisuje opcję w `localStorage`
+    (`gn_opts_<gra>`), zanim serwer ją przyjmie. Odrzucona wartość (w praktyce tekst powyżej
+    16 KB) wraca w każdym nowym pokoju tej gry. Poprawić teraz czy razem ze schematem opcji (M3)?
+12. **2048 solo:** przegrana nadal pokazuje „Opponent Wins”. Poprawić tak jak w Sudoku?
+13. **`npm run check` a `fork/`:** dopisać `fork` do celów `scripts/check-syntax.js`
+    (jednowyrazowa zmiana pliku upstream) czy zostać przy `tests/fork-syntax.test.js`?
+
+Pozostałe drobne pytania (np. nagłówek „Fork-only” w `scripts/macos/*`, kontrast `--lb-accent`)
+są w raportach zadań Tygodnia 0, poza repozytorium.
 
 ## Punkt decyzyjny po M4
 

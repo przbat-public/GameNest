@@ -1096,6 +1096,14 @@ function isGameOver(state) {
   return state.phase === 'over' || state.phase === 'finished' || state.phase === 'gameover' || state.gameOver === true;
 }
 
+// Bots remember their seat from createBot(): a bot moved to another seat is rebuilt for it.
+function botForSeat(room, bot, index) {
+  const botMod = botRegistry[room.game];
+  const nb = botMod ? botMod.createBot(index) : bot;
+  nb.name = bot.name;
+  return nb;
+}
+
 // initGame(state, n) assumes seats 0..n-1. remove_bot/kick/leave leave gaps, so close them
 // (humans and bots keep their relative order) before a game starts.
 function compactSeats(room) {
@@ -1541,18 +1549,19 @@ wss.on('connection', (ws) => {
 
       // Swap bot indices —— 两个 bot 相邻对换时,顺序 delete/set 会把刚放好的那个删掉,
       // 直接把两个 key 值互换;单边有 bot 时移动,无 bot 则不动作。
+      // A moved bot is rebuilt for its new seat, or it keeps playing its old seat's hand.
       if (currentRoom.bots) {
         const fromBot = currentRoom.bots.get(fromIndex);
         const toBot = currentRoom.bots.get(toIndex);
         if (fromBot && toBot) {
-          currentRoom.bots.set(toIndex, fromBot);
-          currentRoom.bots.set(fromIndex, toBot);
+          currentRoom.bots.set(toIndex, botForSeat(currentRoom, fromBot, toIndex));
+          currentRoom.bots.set(fromIndex, botForSeat(currentRoom, toBot, fromIndex));
         } else if (fromBot) {
           currentRoom.bots.delete(fromIndex);
-          currentRoom.bots.set(toIndex, fromBot);
+          currentRoom.bots.set(toIndex, botForSeat(currentRoom, fromBot, toIndex));
         } else if (toBot) {
           currentRoom.bots.delete(toIndex);
-          currentRoom.bots.set(fromIndex, toBot);
+          currentRoom.bots.set(fromIndex, botForSeat(currentRoom, toBot, fromIndex));
         }
       }
 

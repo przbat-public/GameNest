@@ -29,18 +29,21 @@ function supportedLang(lang) {
 // Room options come from the host's client and are copied into every game state and room_update,
 // so set_option refuses values that could freeze the server, flood the room or break timers.
 // roomOptionError() returns the server string key for a refused option, or null.
-const MAX_ROOM_OPTIONS_JSON = 8 * 1024; // all options of a room together, as JSON
+// All options of a room together, as JSON. 16 KB leaves room for the 80 truths and 80 dares
+// truthdare uses, at about 95 characters each.
+const MAX_ROOM_OPTIONS_JSON = 16 * 1024;
 // Search budget overrides (bots/lib/difficulty.js, bots/chess.js) are for offline bot evaluation;
 // no client UI sets them and a large value freezes every room, so rooms keep the difficulty presets.
 const CLIENT_BLOCKED_OPTIONS = ['botDepth', 'botNodes'];
-// Options named *time* are seconds that games turn into timers; setTimeout overflows at 2^31-1 ms.
-const MAX_TIMER_MS = 2147483647;
+// Options named *time* are seconds that games turn into timers. A day is far above any UI choice
+// (at most 300 s) and far below setTimeout's 2^31-1 ms limit, which a grace period could cross.
+const MAX_TIME_OPTION_SEC = 24 * 60 * 60;
 function roomOptionError(options, key, value) {
   if (CLIENT_BLOCKED_OPTIONS.indexOf(key) !== -1) return 'invalid_option';
   if (typeof value === 'number' && !Number.isFinite(value)) return 'invalid_option';
   if (/time/i.test(key)) {
     const sec = typeof value === 'number' || typeof value === 'string' ? Number(value) : NaN;
-    if (!(sec >= 0 && sec * 1000 < MAX_TIMER_MS)) return 'invalid_option';
+    if (!(sec >= 0 && sec <= MAX_TIME_OPTION_SEC)) return 'invalid_option';
   }
   let size;
   try { size = JSON.stringify({ ...options, [key]: value }).length; } catch (e) { return 'invalid_option'; }
@@ -1633,6 +1636,14 @@ wss.on('connection', (ws) => {
       const optionError = roomOptionError(currentRoom.options, key, value);
       if (optionError) {
         ws.send(JSON.stringify({ type: 'error', message: serverT(currentRoom, optionError) }));
+        // The host's client already shows the value it sent: resend the unchanged options to it alone
+        ws.send(JSON.stringify({
+          type: 'room_update',
+          phase: currentRoom.phase,
+          players: roomPlayersList(currentRoom),
+          options: currentRoom.options,
+          isPrivate: !!currentRoom.isPrivate,
+        }));
         return;
       }
       currentRoom.options[key] = value;

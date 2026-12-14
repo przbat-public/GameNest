@@ -11,8 +11,9 @@ the branch model, the sync runbook and the Week 0 status. The host manual for th
 [docs/pl/HOST.md](docs/pl/HOST.md).
 
 Upstream's own contributor guide, [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md), and
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) are accurate and more detailed than this file.
-Do not edit them; read them.
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) are useful, more detailed background. Do not edit
+them; read them. Where they differ from this file, this file wins (for example the fork uses
+`npm ci` and adds no dependencies, and lobby strings live in `catalog-zh.js` / `catalog-en.js`).
 
 ## Overlay rules (read before editing any upstream file)
 
@@ -90,11 +91,18 @@ node --test --test-name-pattern "swap" tests/swap-seat-bots.test.js
 
 - `npm run check` does **not** scan `fork/` or `public/fork/`; `tests/fork-syntax.test.js`
   and `tests/fork-keepawake.test.js` cover them.
-- `npm test` runs only top-level `tests/*.test.js` (no subfolders). Six MCP tests are skipped
-  unless `npm ci --prefix mcp` was run while online.
-- `tests/family/` is reserved for the review harnesses turned into regression tests (plan
-  T0.5). It is not on this branch yet; because `npm test` does not recurse, that folder will
-  need its own command, documented here when it lands.
+- `scripts/run-tests.js` decides which files `npm test` runs. On this branch that is the
+  top-level `tests/*.test.js` only. Six MCP tests are skipped unless `npm ci --prefix mcp` was
+  run while online.
+- `tests/family/` holds the review harnesses turned into regression tests (plan T0.5, branch
+  `t0/harness`, not merged at the time of writing). That branch also:
+  - makes `scripts/run-tests.js` run `tests/family/*.test.js` as part of `npm test`;
+  - marks tests for bugs that are still open as `todo` subtests, which fail without failing
+    `npm test`; remove the `todo` option in the commit that fixes the bug;
+  - adds `tools/perf/` (load and bot-cost measurements, not part of `npm test`).
+
+  Once it is merged, read `tests/family/README.md` before adding a test there. Run one folder
+  with `node --test tests/family/*.test.js` (a bare directory argument fails on Node 22+).
 - Protocol tests use the shared helper; each call starts its own `node server.js` with
   `PORT=0`, so tests run in parallel and pass while a real GameNest holds port 3000:
 
@@ -126,8 +134,16 @@ for upstream (`server.js`, `games/`, `bots/`, `lang/`, `startup-port.js`) must r
   Use explicit character ranges. `games/drawguess.js` currently uses `\p{...}` (Week 0
   Kalambury fix); that must be replaced before it goes upstream (FORK.md, open decisions).
 - Express stays on 4.x (Express 5's `path-to-regexp` fails on nodejs-mobile).
-- Fork-only modules (`fork/`, `scripts/`) may use Node 22 APIs, but CI still loads and tests
-  them on Node 18: guard such tests with a version check.
+- The same applies to fork code. `server.js` requires `fork/index.js` on every start, so it
+  runs in every protocol test (CI's Node 18 job included) and on a Mac host with Node 18 or 20,
+  which `scripts/macos/common.sh` and the host manual accept. `fork/` follows the same Node 18
+  rules as upstream server code; `public/fork/` follows the browser rule below, and tests that
+  evaluate it run on Node 18 too.
+- Only standalone tools that the server, `npm test` and `npm run check` never execute (e.g.
+  `tools/`, the `scripts/sim-*.js` simulations) may use a newer API, behind a runtime version
+  check with a clear message; a test that runs one must skip on older Node. They still need
+  Node 18 syntax: CI's Node 18 job syntax-checks them (`npm run check` covers `scripts/`; T0.5
+  adds a test for `tools/perf/`).
 - No Node 18 binary is installed on the development Mac; CI's Node 18 job is the check.
 
 Browser code is classic scripts (no bundler, no ES modules). Keep `public/fork/*.js` ES5-style
@@ -161,7 +177,8 @@ exports.handleMove = (data, state, playerIndex) => null; // mutate state; null =
 - A rejected bot move falls back to `botFallback(state, idx)`, then `{pass:true}`, then `{}`
   (`games/lib/bot-fallback.js`). Make an empty or pass move a safe way to advance the game.
 - A few older games still have special branches in `server.js` (24 points, Battleship
-  placement, Dou Dizhu timer, Mahjong round end, Liar's Bar). Do not add new ones; use hooks.
+  placement, Mahjong, Liar's Bar, Texas carry-over, Sudoku `su_wrong`, Big Two cumulative
+  score; `grep -n "game === '" server.js`). Do not add new ones; use hooks.
 
 ## Bot contract (`bots/<id>.js`)
 

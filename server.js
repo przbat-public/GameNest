@@ -605,14 +605,9 @@ function ensureMatch(room, fresh) {
 function swapMatchSeats(room) {
   for (const info of room.players.values()) info.index = 1 - info.index;
   if (room.bots && room.bots.size) {
-    const botMod = botRegistry[room.game];
     const old = Array.from(room.bots);
     room.bots = new Map();
-    for (const [idx, bot] of old) {
-      const nb = botMod ? botMod.createBot(1 - idx) : bot;
-      nb.name = bot.name;
-      room.bots.set(1 - idx, nb);
-    }
+    for (const [idx, bot] of old) room.bots.set(1 - idx, botForSeat(room, bot, 1 - idx));
   }
   room.readyPlayers = new Set(Array.from(room.readyPlayers, i => 1 - i));
   room.match.wins.reverse();

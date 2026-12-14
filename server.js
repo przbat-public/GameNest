@@ -21,6 +21,11 @@ function serverT(room, key) {
   const pack = SERVER_LANGS[lang] || SERVER_LANGS.zh;
   return pack[key] || key;
 }
+// Clients send their UI language; only languages with a server pack are stored on a
+// room (anything else, including oversized strings, falls back to zh as before).
+function supportedLang(lang) {
+  return typeof lang === 'string' && Object.prototype.hasOwnProperty.call(SERVER_LANGS, lang) ? lang : 'zh';
+}
 // Startup trace is only for Android crash triage (nodejs-mobile reports platform 'android');
 // elsewhere it would append ~70 sync writes per start. GAMENEST_STARTUP_LOG=1 forces it on.
 const STARTUP_LOG = process.platform === 'android' || process.env.GAMENEST_STARTUP_LOG === '1';
@@ -1190,7 +1195,7 @@ wss.on('connection', (ws) => {
         return;
       }
       if (currentRoom) leaveCurrentRoom();
-      const result = createRoom(ws, game, typeof lang === 'string' && lang ? lang : 'zh');
+      const result = createRoom(ws, game, supportedLang(lang));
       if (!result) {
         ws.send(JSON.stringify({ type: 'error', message: serverT(currentRoom, 'create_room_failed') }));
         return;

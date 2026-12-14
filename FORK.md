@@ -100,17 +100,17 @@ do upstream”).
 | `origin` | Ten publiczny fork na GitHubie |
 | `fork-base-v2.4.0` | Tag na `2b3502e`, ostatni commit upstream (v2.4.0+) przed zmianami forka. Punkt startu forka; jako punkt odniesienia dla `git diff` wystarcza tylko do pierwszej synchronizacji (patrz „Licencja…”). |
 | `master` | Śledzi `upstream/master`. Nie ma własnych commitów forka; przy synchronizacji tylko `--ff-only`. |
-| `tydzien-0` | Gałąź integracyjna Tygodnia 0: wszystkie zmiany forka. Dziś to ona jest wybrana w głównej kopii na Macu. |
+| `quick-wins` | Gałąź integracyjna szybkich poprawek (Tydzień 0): wszystkie zmiany forka. Dziś to ona jest wybrana w głównej kopii na Macu. |
 | `t0/<zadanie>`, później `m1/<zadanie>` itd. | Gałęzie robocze jednego zadania, scalane do gałęzi integracyjnej etapu |
 
 Uwagi:
 
 - CI (`ci.yml`) uruchamia się przy pushu do `master` i przy pull requestach. Żeby CI sprawdziło
-  `tydzien-0`, otwórz w forku PR `tydzien-0` → `master` (jako szkic; nie scalaj go, dopóki
+  `quick-wins`, otwórz w forku PR `quick-wins` → `master` (jako szkic; nie scalaj go, dopóki
   `master` ma zostać kopią upstream). **Uwaga:** w PR-ze z forka GitHub domyślnie ustawia
   „base repository” na `absswds/GameNest`. Zmień je na ten fork, inaczej powstanie PR do
   upstream z kilkudziesięcioma commitami forka. Alternatywa bez PR-a: osobny workflow tylko w
-  forku (nowy plik) z `push: branches: [tydzien-0]`.
+  forku (nowy plik) z `push: branches: [quick-wins]`.
 - `master` nie ma strażników workflowów (są tylko w gałęziach forka). Dopóki upstream nie
   przyjmie PR-a ze strażnikami:
   - nie wypychaj tagów upstream `v*` do `origin`: tag wskazuje commit upstream bez strażnika, więc
@@ -143,9 +143,9 @@ Co miesiąc albo po każdym wydaniu upstream. Budżet: 2–4 h. Potrzebny intern
    git switch master
    git merge --ff-only upstream/master
    ```
-4. **Scal do gałęzi forka** (dziś `tydzien-0`), najlepiej przez gałąź próbną:
+4. **Scal do gałęzi forka** (dziś `quick-wins`), najlepiej przez gałąź próbną:
    ```bash
-   git switch -c sync/<wersja> tydzien-0
+   git switch -c sync/<wersja> quick-wins
    git merge master            # albo: git merge v2.5.0
    ```
    Przy konflikcie: wersja upstream wygrywa, chyba że chodzi o hak forka albo naszą poprawkę,
@@ -186,7 +186,7 @@ Dane do punktu decyzyjnego po M4 (kryterium: dwie kolejne synchronizacje po pona
 PR-y przygotowujemy na gałęziach od `upstream/master` (cherry-pick commitów z gałęzi forka).
 Testy z `tests/helpers/server.js` wymagają najpierw szwu testowego.
 
-| # | Temat | Commity na `tydzien-0` |
+| # | Temat | Commity na `quick-wins` |
 |---|---|---|
 | 1 | Lockfile (`registry.npmjs.org`, `.npmrc`, `.nvmrc`, strażnik w CI) i strażniki workflowów | `7c40e34`, `63b069d` |
 | 2 | Szew testowy (`PORT=0`, `GAMENEST_NO_AUTOSTART`, `tests/helpers/server.js`) | `3f0747d` |
@@ -241,12 +241,12 @@ dokumentacja forka) nie idą do upstream.
 
 ## Status Tygodnia 0
 
-Stan gałęzi `tydzien-0` razem z tą dokumentacją. „Do sprawdzenia na urządzeniu”
+Stan gałęzi `quick-wins` razem z tą dokumentacją. „Do sprawdzenia na urządzeniu”
 znaczy: testy automatyczne przechodzą, brakuje próby na prawdziwym iPadzie lub tablecie.
 
 | # | Zadanie | Status | Uwagi |
 |---|---|---|---|
-| T0.1 | Hydraulika forka | Zrobione; akcja właściciela | Remote `upstream` i tag `fork-base-v2.4.0` istnieją lokalnie. Strażniki workflowów: `63b069d`. `FORK.md`: ta gałąź. **Właściciel:** wypchnąć tag i gałąź, włączyć Actions w forku, sprawdzić, że tag testowy (np. `v0.0.0-test`) **na commicie z `tydzien-0`** nie tworzy wydania ani APK, potem usunąć ten tag (lokalnie i na GitHubie). Tag na `master` nie ma strażnika (patrz „Gałęzie…”). |
+| T0.1 | Hydraulika forka | Zrobione; akcja właściciela | Remote `upstream` i tag `fork-base-v2.4.0` istnieją lokalnie. Strażniki workflowów: `63b069d`. `FORK.md`: ta gałąź. **Właściciel:** wypchnąć tag i gałąź, włączyć Actions w forku, sprawdzić, że tag testowy (np. `v0.0.0-test`) **na commicie z `quick-wins`** nie tworzy wydania ani APK, potem usunąć ten tag (lokalnie i na GitHubie). Tag na `master` nie ma strażnika (patrz „Gałęzie…”). |
 | T0.2 | Lockfile | Zrobione | `7c40e34`: 95 adresów npmmirror → npmjs, `.npmrc`, `.nvmrc` (22), strażnik w CI. `npm ci` działa na npm 12. Job na Node 18 był już w CI upstream; lokalnie nie ma Node 18, więc sprawdzi go dopiero CI forka. |
 | T0.3 | Wytyczne dla agentów | Zrobione | `AGENTS.md`, `CLAUDE.md` (`@AGENTS.md`), odblokowane w `.gitignore`. `.claude/settings.json` celowo nie powstał: dopiero po przejrzeniu przez właściciela. |
 | T0.4 | Prywatność treści | Zrobione | `content/` i `data/` w `.gitignore`; sekcja wyżej. |
@@ -263,9 +263,9 @@ znaczy: testy automatyczne przechodzą, brakuje próby na prawdziwym iPadzie lub
 | T0.15 | Czytelność | Zrobione | `--text-muted` #999 → #6c6c6c (WCAG AA na jasnych tłach), tekst samouczków ciemniejszy i większy, chip długości słowa w Kalamburach. Bez zmian: arena Liar's Dice i kolor `--accent`. |
 | T0.16 | Instrukcja gospodarza i test urządzeń | Instrukcja zrobiona; test: akcja właściciela | [docs/pl/HOST.md](docs/pl/HOST.md). Wyniki testu wpisać w sekcji poniżej. |
 
-Pełny zestaw testów na `tydzien-0` z tą dokumentacją (Node 24, macOS): `npm test` daje 895
-testów, 889 zaliczonych, 0 błędów, 6 pominiętych (testy MCP, bo `mcp/node_modules` nie jest
-zainstalowane); `npm run check` sprawdza 307 plików bez błędów.
+Pełny zestaw testów na `quick-wins` z tą dokumentacją (Node 24, macOS): `npm test` daje 929
+testów, 906 zaliczonych, 0 błędów, 6 pominiętych (testy MCP, bo `mcp/node_modules` nie jest
+zainstalowane) i 17 „todo” (znane błędy z M1 w `tests/family/`); `npm run check` sprawdza 318 plików bez błędów.
 
 ## Wyniki testu urządzeń (T0.16)
 
@@ -332,7 +332,7 @@ Zebrane z raportów zadań Tygodnia 0. Do rozstrzygnięcia przez właściciela.
 7. **Nazwy botów po ⇅:** czy domyślne „Bot N” mają się zmieniać razem z miejscem?
 8. **Czytelność, dalszy ciąg:** kontrast `--accent` (2,35:1), `--lb-text-3` w lobby (2,98:1),
    arena Liar's Dice.
-9. **Model gałęzi:** która gałąź jest „rodzinna” na dłużej (dziś `tydzien-0`) i czy zostaje
+9. **Model gałęzi:** która gałąź jest „rodzinna” na dłużej (dziś `quick-wins`) i czy zostaje
    domyślną na GitHubie zamiast `master`?
 10. **`NOTICE`:** dopisać linię o modyfikacjach forka, czy wystarczy ten plik?
 11. **Zapamiętane opcje pokoju:** klient gospodarza zapisuje opcję w `localStorage`

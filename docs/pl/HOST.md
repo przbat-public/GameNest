@@ -20,10 +20,10 @@ wpisz swoją ścieżkę. Komendy wpisujesz w aplikacji **Terminal** (Spotlight: 
    ```bash
    git clone <adres forka na GitHubie> ~/GameNest
    cd ~/GameNest
-   git switch tydzien-0
+   git switch quick-wins
    ```
    Jeśli macOS zaproponuje instalację narzędzi wiersza poleceń (dla `git`), zgódź się.
-   Gałąź do uruchamiania podaje [FORK.md](../../FORK.md) (dziś `tydzien-0`).
+   Gałąź do uruchamiania podaje [FORK.md](../../FORK.md) (dziś `quick-wins`).
 3. **Biblioteki.**
    ```bash
    cd ~/GameNest

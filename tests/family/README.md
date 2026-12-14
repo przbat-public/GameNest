@@ -81,7 +81,7 @@ do not depend on how it is built. With a bot playing the departed seat, each fil
 | `verify-games/ek.js` parts 2-3 | G-3a-4: the next player must place the leaver's defused kitten, or sees the leaver's See the Future cards | open, M1.1 | `departed-seat-ek.test.js`: 2 todo. These run on a live server; the harness faked the server's skip in-process, which would stay red after a server-side fix. |
 | `verify-games/dg.js` | DG-1: custom words split on spaces ("biały niedźwiedź" → 2 words) | fixed in T0.14 | `tests/drawguess-custom-words.test.js` (not duplicated) |
 | `verify-games/dg2.js` | DG-1: "niedzwiedz" does not match "niedźwiedź" | fixed in T0.14 | `tests/drawguess-custom-words.test.js` ("guesses ignore diacritics...") |
-| `verify-games/go.js` | GO-1: after the opponent passes, the go9 bot compares stones, not area, so a bot far ahead with fewer stones never passes | open, M1.11 (stretch) | `go-bot-pass.test.js`: 3 todo (easy/normal/hard) |
+| `verify-games/go.js` | GO-1: after the opponent passes, the go9 bot compares stones, not area, so a bot far ahead with fewer stones never passes and plays inside its own territory | open, M1.11 (stretch) | `go-bot-pass.test.js`: 3 todo (easy/normal/hard). The board has no dame, so passing is the only sensible move (go9 scores by area, where filling dame is worth a point). |
 | `verify-games/uno.js` #1, #2 | UNO-1: forgotten UNO hands the win to the next seat; a call at 2 cards is wiped | fixed in T0.8 | `tests/uno-call.test.js` (not duplicated) |
 | `verify-games/uno.js` #3, #4 | UNO-2: no drawing while holding a playable card; a drawn playable card cannot be played | open, M1.6 | `uno-rules.test.js`: 2 todo |
 | `verify-games/uno.js` #5 | UNO-3: an action start card has no effect | open, M1.6 | `uno-rules.test.js`: 2 todo (Skip, Draw Two). Reverse and Wild starts are left to the M1.6 design. |
@@ -104,7 +104,7 @@ do not depend on how it is built. With a bot playing the departed seat, each fil
 | hearts: every trick has one card from each of the four seats | `trick played by seats 0,2,3,0` |
 | ek: nobody else has to put the leaver's kitten back | `seat 0 was asked to place the leaver's kitten` |
 | ek: nobody else sees the cards the leaver peeked at | `seats shown the leaver's See the Future cards`: seat 1 sees `explode, favor, shuffle` |
-| go9: easy/normal/hard bot passes | `moves instead of a pass`: dame at column 2, or its own territory |
+| go9: easy/normal/hard bot passes | `moves instead of a pass`: every move is inside its own territory (columns 4-8) |
 | werewolf: same witch step when the witch is dead / has no potion | `[5, 8]` seconds instead of `[25, 25]` |
 | uno: you may draw even when you could play | `uno_have_playable_card` |
 | uno: a playable card you just drew can be played at once | `g_not_your_turn` |
